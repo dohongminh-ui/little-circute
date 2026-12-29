@@ -1,0 +1,88 @@
+/* The tear-off end holds the mode switch and the matching start key. */
+#brief{width:min(850px,94vw);gap:24px;padding-block:16px}
+#brief>div:first-child{flex:1}
+#brief .dispatch{border-left:2px dashed #946c4270;padding-left:24px;display:grid;gap:9px}
+.dispatch .modePick{margin:0;display:grid;grid-template-columns:1fr 1fr}
+.dispatch button{min-height:44px;white-space:nowrap}
+#brief #begin{width:100%;margin:0;font-weight:bold}
+#shelfMeta,#tag{color:#814123}
+#choices button[aria-pressed=true] span{background:#214e40;color:#fff8dc}
+#choices button[aria-pressed=true] span:before{content:'◆  '}
+#bench header #guideBtn{color:#ffdb90;border-style:dashed}
+#tester{pointer-events:auto;width:278px;padding:11px 12px 13px;border:1px solid #ae8956;border-radius:9px;background:linear-gradient(#42382d,#211e19);box-shadow:inset 0 1px #fff3,0 4px #17120e,0 8px 14px #0005}
+.testLabel,#tester .room,#presets{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.testLabel{font: bold 12px monospace;font-variant-numeric:tabular-nums;margin-bottom:8px;color:#ffe1a7}
+#testAxis{text-transform:uppercase;letter-spacing:1px}
+#tester #soilRead{width:100%;max-width:none;border-width:4px;font-size:13px;min-height:40px}
+#tester .room{background:none;padding:0;border:0;box-shadow:none;height:44px}
+#tester .room svg{display:none}
+#tester .room b{display:inline;font:13px Georgia;color:#fff0c8}
+#tester #light{flex:1;min-width:0;height:44px;margin:0}
+#presets button{flex:1;min-height:44px;padding:4px;font:bold 14px Georgia;background:linear-gradient(#615446,#372e24);box-shadow:var(--lip)}
+#presets button[aria-pressed=true]{background:#f6d488;color:#302216;box-shadow:inset 0 3px 4px #6c401d66;border-color:#f6d488;text-decoration:underline;text-underline-offset:4px}
+@media(hover:hover) and (pointer:fine){#presets button:hover{border-color:#ffd686}}
+@media(max-width:770px){
+  #brief{padding:10px 18px;display:block;max-height:35dvh}
+  #brief .dispatch{padding:8px 0 0;border:0;gap:7px}
+  #bench header{top:9px;left:9px;right:9px;justify-content:space-between;gap:2px;overflow:visible}
+  #bench header button{flex:1;min-width:0;max-width:54px;height:44px;padding:0}
+  #bench header .hSep{display:none}
+  #tester{position:fixed;top:64px;left:50%;transform:translateX(-50%);width:min(96vw,410px);padding:8px 10px}
+  #tester #soilRead{min-height:32px;padding:4px 8px}
+  .testLabel{margin-bottom:5px}
+  #selection{top:237px}
+  #notebook{width:min(94vw,390px);padding:19px 18px 10px}
+  #pages{max-height:27dvh;overflow:auto}
+  #pages .step{padding:3px 0}
+  #hint{margin:5px 0}
+}
+@media(max-height:685px) and (min-width:771px){#pages{max-height:34dvh;overflow:auto}.fieldDock{bottom:12px}}
+@media(max-height:570px){#tester{position:fixed;left:10px;top:69px;transform:none;width:238px}#tester .room{height:34px}#pages{max-height:27dvh}#brief{max-height:29dvh;padding-block:5px}}
+/* Field station: a live instrument, a retained sample and one job at a time. */
+#bench .fieldDock{gap:10px;max-height:calc(100dvh - 82px)}
+#tester{background:linear-gradient(115deg,#35554d,#192c29 75%);border:2px solid #ad9264;box-shadow:inset 0 1px #fff4,inset 0 0 0 4px #162c2999,0 5px #0f1e1b,0 9px 16px #0007;padding:9px 12px 8px}
+#tester #soilRead{display:grid;grid-template-columns:10px 1fr 1fr;gap:8px;padding:8px 9px;background:#cdd9ae;color:#213828;outline-color:#101913;border-color:#142721}
+#tester #soilRead.fault{background:#f4d6a5;color:#622c1d}
+#tester.paused #soilRead{background:#77291c;color:#fff7d4;grid-template-columns:10px 1fr}
+#tester.paused .meterCell:last-child,#tester.paused #inLabel,#tester.paused .elecSub{display:none}
+.meterCell{display:grid;gap:2px;font:700 14px/1.15 monospace;letter-spacing:-.3px}
+.meterCell small{font:bold 10px monospace;letter-spacing:.35px}
+.elecSub{font:600 10.5px/1.1 monospace;font-style:normal;opacity:.8;letter-spacing:0;white-space:nowrap}
+.meterCell:last-child{border-left:1px solid #273d3566;padding-left:10px}
+#memoryRow,#phaseLine{display:flex;align-items:center;justify-content:space-between;gap:7px}
+#memoryRow{margin-top:8px;color:#ffe9bf;font:12px/1.35 monospace}
+#hold{padding:4px 8px;min-width:58px;font-weight:bold;background:#152a27;color:#ffdead;border-color:#b49965}
+#hold[aria-pressed=true]{color:#212d24;background:#ecd19d}
+#phaseLine{font:700 11px monospace;letter-spacing:1.1px;text-transform:uppercase;color:#225949;border-top:1px dashed #84633e80;padding-top:10px;margin:8px 0}
+#tasks{display:flex;gap:4px}
+#pages #tasks .step{width:18px;height:7px;background:#d9c49f;border:1px solid #95734580;padding:0;border-radius:2px}
+#pages #tasks .step.done{background:#21624e}
+#pages #tasks .step:not(.done):not(.step:not(.done) ~ .step){background:#cb7824}
+#objective{font:bold 19px/1.2 Georgia;color:#31261e}
+#pages #hint{font:14px/1.35 Georgia;margin:8px 0 12px}
+#pages #subject{margin:4px 0 9px}
+#bench header .hSep{display:none}
+#bench header #wireMenu,#bench header #code,#bench header #blueprintBtn{background:linear-gradient(#35554d,#192c29);border-color:#a8936f}
+@media(max-width:770px){
+ #tester{padding:8px 10px}
+ #tester #soilRead{padding:4px 8px}
+ .meterCell{display:flex;align-items:baseline;gap:7px;font-size:13px}
+ .meterCell small{font-size:10px;letter-spacing:0}
+ #memoryRow{margin-top:5px}
+ #selection{top:286px;gap:8px;max-width:94vw}
+ #selection #selected{font-size:15px}
+ #selection button{padding:6px 8px;font-size:13px;white-space:nowrap}
+ #notebook{padding-block:16px 8px}
+ #pages #subject{font-size:19px;margin:2px 0}
+ #phaseLine{margin:4px 0;padding-top:4px}
+ #pages #hint{margin:4px 0;font-size:13px}
+ #objective{font-size:16px}
+}
+@media(max-width:370px){.meterCell{display:grid;gap:2px}}
+@media(max-height:740px) and (max-width:770px){#tester .room{height:33px}#pages{max-height:22dvh}.fieldDock #notebook{padding-top:13px}}
+@media(max-height:570px){#bench .fieldDock{gap:6px}#tester{width:242px;padding:8px}.meterCell{display:grid}#selection{top:auto;bottom:64px}}
+/* Serial Monitor: loop() prints on the sketch's cadence, like the Arduino IDE at 9600 baud. */
+#serialLog{margin:6px 0 0;height:calc(4 * 12.5px + 10px);padding:4px 7px;background:#0b1310;color:#9fe3a8;border:1px solid #0a1a14;border-radius:4px;font:10.5px/12.5px ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;white-space:pre;overflow:hidden;box-shadow:inset 0 2px 7px #000c;text-shadow:0 0 4px #4fdc7a55}
+#serialLog::before{content:'SERIAL MONITOR \00B7  9600 BAUD';display:block;color:#5f9270;font:bold 8.5px/12px monospace;letter-spacing:1.1px}
+#tester.paused #serialLog{color:#ffb39a;text-shadow:none}
+@media(max-width:770px),(max-height:570px){#serialLog,.elecSub{display:none}}

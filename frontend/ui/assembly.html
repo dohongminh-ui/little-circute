@@ -1,0 +1,65 @@
+<section id="assembly" hidden role="dialog" aria-modal="true" aria-label="Product assembly">
+  <div id="assemblyTitle"><small id="assemblyTrail">1. Circuit ✓  ›  2. Assembly  ›  3. Certify</small><h1 id="assemblyDevice"></h1></div>
+  <div id="tray">
+    <div class="trayHead"><div id="assemblyTrayTitle"></div><button id="trayToggle" aria-expanded="true" aria-controls="modules">Hide parts</button></div>
+    <div id="assemblyTrack" aria-hidden="true"><div id="assemblyProgress"></div></div>
+    <div id="modules"></div>
+  </div>
+  <div id="taskCard" hidden>
+    <div class="taskHead">
+      <small id="taskEyebrow"></small>
+      <span id="taskToolBadge"></span>
+      <div id="taskPips" aria-hidden="true"></div>
+    </div>
+    <h2 id="taskTitle"></h2>
+    <p id="taskWhy"></p>
+    <div id="taskList"></div>
+    <button id="taskTestServo" hidden>Test servo motor (uncoupled)</button>
+  </div>
+  <div id="snapRing" aria-hidden="true"></div>
+  <button id="mount" hidden></button>
+  <button id="screwTarget" hidden title="Turn screw">⊕</button>
+  <button id="wireTarget" hidden title="Connect on hardware">⚡</button>
+  <div id="assemblyBar">
+    <div id="assemblyCue"><span id="assemblyStage" hidden></span><div id="assemblyHint" role="status"></div><button id="whyToggle" hidden aria-expanded="false">Why?</button></div>
+    <div id="assemblyWhy" hidden></div>
+    <div class="row"><button id="circuitBack">← Circuit</button><button id="unfit">Undo</button><button id="rebuildParts" hidden>Rebuild ↺</button><button id="turnDevice">Rotate ↻</button><button id="assemblyMute" aria-pressed="false" aria-label="Mute sound" title="Toggle sound">Sound on</button><button id="finishBuild" hidden>Finish build →</button></div>
+  </div>
+  <div id="tryProduct" hidden>
+    <h2>Try your build</h2>
+    <label for="trial" id="trialLabel"></label>
+    <input id="trial" type="range">
+    <div id="result"></div>
+    <div id="outputTraceWrap"><small>Output history · steps</small><svg id="outputTrace" viewBox="0 0 240 42" role="img" aria-label="Output step history"></svg></div>
+    <div id="liveLimitRow">
+      <label for="liveLimit">Threshold <span id="liveLimitOp"></span></label>
+      <input id="liveLimit" type="number" min="0" max="1023" step="1">
+      <button id="liveLimitReset" type="button" title="Reset to sketch threshold">Reset</button>
+    </div>
+    <div id="stepControls">
+      <span id="codeCaption">Simplified live loop</span>
+      <div class="stepBtns">
+        <button id="stepNext" type="button">Next line →</button>
+        <button id="stepAuto" type="button" aria-pressed="false">Run slowly</button>
+        <button id="stepLive" type="button" hidden>Live</button>
+      </div>
+    </div>
+    <div id="stepNote" hidden></div>
+    <div id="liveCode" aria-label="Live executing code"></div>
+    <div id="signalChain"></div>
+    <details id="fullSketchBox">
+      <summary>Full Arduino sketch (.ino)</summary>
+      <pre id="fullSketchCode"></pre>
+    </details>
+    <div class="tryActions">
+      <button id="tryAction"></button>
+      <div id="viewDetents" class="detents" role="group" aria-label="Inspection view">
+        <button type="button" data-view="solid" aria-pressed="true">Solid</button>
+        <button type="button" data-view="cutaway" aria-pressed="false">Cutaway</button>
+        <button type="button" data-view="signal" aria-pressed="false">Signal</button>
+      </div>
+      <button id="cutaway" hidden aria-pressed="false">View: Solid</button>
+      <button id="toggleLinkage" hidden aria-pressed="true">Uncouple rod</button>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,39 @@
+<section id="blueprint" hidden role="dialog" aria-modal="true" aria-labelledby="bpTitle">
+  <div class="bpCard">
+    <div class="bpHead">
+      <div class="bpTitleBlock">
+        <small id="bpEyebrow">Wiring Blueprint</small>
+        <h2 id="bpTitle"></h2>
+        <p id="bpSub"></p>
+      </div>
+      <div class="bpHeadMeta">
+        <span id="bpProgress" class="bpPill"></span>
+        <button id="closeBlueprint" aria-label="Close blueprint"><span id="bpClose">×</span></button>
+      </div>
+    </div>
+    <div id="bpDiagram"></div>
+    <div class="bpGrid">
+      <div class="bpPanel">
+        <div class="bpPanelHead">
+          <h3>1. Breadboard Parts</h3>
+          <span id="bpPartsCount" class="bpMiniCount"></span>
+        </div>
+        <div id="bpParts"></div>
+      </div>
+      <div class="bpPanel">
+        <div class="bpPanelHead">
+          <h3>2. Jumper Wires</h3>
+          <span id="bpWiresCount" class="bpMiniCount"></span>
+        </div>
+        <div id="bpWires"></div>
+      </div>
+    </div>
+    <div class="bpFooterBar">
+      <div id="bpNote"></div>
+      <div class="bpFoot">
+        <button id="bpHighlight">Peek next pins</button>
+        <button id="bpDone">Back to bench</button>
+      </div>
+    </div>
+  </div>
+</section>
