@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {trimSupply} from './trim.mjs'
 
 // Industrial-detail 8-part ground-up product assemblies with:
 // - Pin-consistent internal wiring matching the student's actual breadboard sketch
@@ -181,6 +182,7 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
 
   let motion=()=>{},effect=()=>{},sensorCurve=null,actuatorCurve=null,coupled=true
   let onCoupledChange=()=>{}
+  let supply=trimSupply(500),trimTarget=null
 
   if(id==='night-light'){
     const shellTeal=shell(teal.clone()),shadeTeal=shell(teal.clone()),baseMetal=dimmable(darkMetal.clone())
@@ -202,14 +204,70 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
     cyl(basePlate,brass,1.12,.45,.62,.15,.12)
     torus(basePlate,copper,.152,.018,1.12,.48,.62)
     box(basePlate,cream,1.12,.52,.7,.032,.02,.09)
-    box(basePlate,rubber,0,.31,-1.04,.38,.22,.3,.04)
-    for(let k=0;k<3;k++)cyl(basePlate,rubber,0,.3,-1.22-k*.07,.085-k*.01,.045).rotation.x=Math.PI/2
-    wire(basePlate,0x2c241e,.052,[0,.29,-1.35],[.18,.15,-1.85],[.8,.065,-2.35],[1.6,.06,-2.15])
-    box(basePlate,rubber,1.66,.09,-2.12,.26,.16,.2,.03)
-    for(const dz of [-.045,.045])box(basePlate,steel,1.84,.09,-2.12+dz,.14,.025,.045)
+    // The rear barrel plug and the front trim spindle share a service axis.
+    const trimX=-.62,trimY=1.04
+    const jack=group(basePlate,trimX,trimY,-.74)
+    box(jack,rubber,0,0,.18,.32,.32,.32,.025)
+    lathe(jack,steel,[[.13,-.04],[.13,.06],[.092,.06],[.092,0]],32).rotation.x=-Math.PI/2
+    torus(jack,brass,.145,.024,0,0,-.024,0)
+    cyl(jack,rubber,0,0,-.21,.108,.3).rotation.x=Math.PI/2
+    for(let k=0;k<4;k++)cyl(jack,rubber,0,0,-.37-k*.045,.094-k*.01,.047).rotation.x=Math.PI/2
+    wire(jack,0x2c241e,.045,[0,0,-.5],[0,-.08,-.88],[.12,-.88,-1.33],[.84,-.97,-1.64],[1.91,-.97,-1.45])
+    box(basePlate,rubber,1.6,.16,-2.19,.67,.31,.49,.06).name='9 V battery pack'
+    badge(basePlate,'9 V DC',1.6,.318,-2.19,.48,.18).rotation.x=-Math.PI/2
+    box(basePlate,copper,1.92,.16,-2.19,.105,.312,.49,.025)
     box(basePlate,baseMetal,0,1.06,-.31,1.74,1.38,.1,.04)
     for(const a of [-.74,.74])for(const b of [-.56,.56])standoff(basePlate,a,1.06+b,-.24,'z')
-    const pool=new T.Mesh(new T.CircleGeometry(2.45,48),poolMat)
+    // Factory-fitted buck board: soldered input pair, shielded coil and output pads.
+    const buck=group(basePlate,trimX,trimY,.42)
+    box(buck,0x145440,0,0,0,.54,.94,.046,.015)
+    for(const x of [-.19,.19]){
+      box(buck,brass,x,-.56,0,.065,.24,.07)
+      cyl(buck,steel,x,-.43,.03,.028,.024).rotation.x=Math.PI/2
+    }
+    box(buck,darkMetal,-.09,-.268,.086,.22,.188,.13,.018)
+    badge(buck,'330',-.09,-.268,.153,.17,.105,'#393d3d','#eee6cc')
+    cyl(buck,rubber,.13,-.265,.113,.082,.18).rotation.x=Math.PI/2
+    cyl(buck,steel,.13,-.265,.206,.077,.01).rotation.x=Math.PI/2
+    for(const a of [-1,1])box(buck,darkMetal,.13,-.265,.213,.092,.006,.003).rotation.z=a*.78
+    for(const y of [.233,.296,.359])box(buck,steel,0,y,.04,.22,.025,.026)
+    box(buck,black,0,.295,.062,.13,.21,.065,.012)
+    for(const side of [-1,1]){
+      const x=.195*side,red=side>0,color=red?0xe44024:0x241e1a
+      for(const [y,label] of [[-.39,'IN'],[.405,'OUT']]){
+        torus(buck,gold,.032,.011,x,y,.026,0)
+        cyl(buck,steel,x,y,.026,.024,.068).rotation.x=Math.PI/2
+        badge(buck,label+(red?'+':'−'),x,y>0?.302:-.435,.026,.128,.066,'#145440','#fff6da')
+      }
+      // Route around the edge of the steel backplate, not through the Uno.
+      const edge=-.93+side*.026
+      wire(basePlate,color,.019,[trimX+side*.1,trimY,-.42],[edge,.89,-.43],[edge,.68,-.22],
+        [edge,.61,.23],[trimX+x,.65,.41])
+    }
+    box(buck,0x216bc2,0,0,.144,.32,.312,.246,.025)
+    torus(buck,steel,.128,.012,0,0,.27,0)
+    // The dark floor of the slot doubles as a full-diameter raycast target.
+    trimTarget=addMesh(buck,new T.CircleGeometry(.111,40),darkMetal,0,0,.295)
+    trimTarget.name='5 V trim'
+    for(const sign of [-1,1]){
+      const half=new T.Shape()
+      half.absarc(0,0,.11,.15,Math.PI-.15,false)
+      half.closePath()
+      addMesh(trimTarget,new T.ExtrudeGeometry(half,{depth:.021,bevelSize:.003,bevelThickness:.003,bevelSegments:1}),gold).rotation.z=sign>0?0:Math.PI
+    }
+    // Fade the light into the cutting mat rather than painting a hard disc.
+    const size=96,pixels=new Uint8Array(size*size*4).fill(255)
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const radius=Math.hypot(x-47.5,y-47.5)/47.5
+      const fade=T.MathUtils.smoothstep(radius,.3,1)
+      pixels[(y*size+x)*4+3]=Math.round(255*(1-fade)**2)
+    }
+    poolMat.map=new T.DataTexture(pixels,size,size)
+    poolMat.map.magFilter=poolMat.map.minFilter=T.LinearFilter
+    poolMat.map.needsUpdate=true
+    poolMat.blending=T.AdditiveBlending
+    const pool=new T.Mesh(new T.CircleGeometry(3.45,64),poolMat)
+    pool.name='desk falloff'
     pool.rotation.x=-Math.PI/2;pool.position.y=.014;basePlate.add(pool)
 
     const p1=part('Uno R3 board','ELECTRONICS',
@@ -217,6 +275,13 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
       'Tightening all four corner screws locks the PCB mechanically so plugging wires or moving the lamp never flexes the solder joints.',
       0,1.06,-.24,[0],[0,0,.95],{angle:-.18,tilt:.26})
     pcbUno(p1.g,Math.PI/2,0,0,.205)
+    // Right-angle USB boot seated in the Uno's left edge connector.
+    box(p1.g,rubber,-.826,.23,.197,.15,.19,.19,.024)
+    for(const side of [-1,1]){
+      const x=trimX+.195*side
+      wire(p1.g,side>0?0xe44024:0x241e1a,.018,[x,.385,.66],[x,.44,.53],
+        [-.83+side*.028,.41,.4],[-.83+side*.028,.23,.28])
+    }
     for(const [a,b,lbl] of [[-.74,.56,'Top-left M3'],[.74,.56,'Top-right M3'],[-.74,-.56,'Bottom-left M3'],[.74,-.56,'Bottom-right M3']]){
       interactiveScrew(p1,a,b,.085,'z',lbl)
     }
@@ -274,14 +339,34 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
       'Cooling louvers vent heat from the voltage regulator while leaving the front optical port open for the LDR bezel.',
       0,1.12,0,[1,2,3],[0,1.1,0])
     const cover=p4.g
-    box(cover,shellTeal,0,0,0,2.06,1.46,1.48,.16)
-    box(cover,darkMetal,0,.35,.72,1.52,.36,.04,.02)
-    for(let i=-3;i<=3;i++)box(cover,brass,i*.19,.35,.745,.055,.28,.025,.008)
+    // Hollow case with drilled faceplates, leaving both service ports clear.
+    const panel=new T.Shape()
+    panel.moveTo(-.89,-.71).lineTo(.89,-.71).quadraticCurveTo(1.01,-.71,1.01,-.59)
+    panel.lineTo(1.01,.59).quadraticCurveTo(1.01,.71,.89,.71)
+    panel.lineTo(-.89,.71).quadraticCurveTo(-1.01,.71,-1.01,.59)
+    panel.lineTo(-1.01,-.59).quadraticCurveTo(-1.01,-.71,-.89,-.71)
+    const port=new T.Path(),portY=trimY-p4.base[1]
+    port.absarc(trimX,portY,.18,0,Math.PI*2,true)
+    panel.holes.push(port)
+    const face=new T.ExtrudeGeometry(panel,{depth:.03,bevelThickness:.01,bevelSize:.01,bevelSegments:2})
+    for(const sign of [-1,1]){
+      addMesh(cover,face,shellTeal,0,0,sign*.715-.015)
+      box(cover,shellTeal,sign*1.005,0,0,.05,1.36,1.41,.024)
+      box(cover,shellTeal,0,sign*.67,0,1.98,.12,1.41,.055)
+    }
+    torus(cover,brass,.182,.016,trimX,portY,.744,0)
+    badge(cover,'−  5 V  +',trimX,portY+.254,.745,.46,.105,'#164e4a','#ffe6ac')
+    badge(cover,'9 V DC',trimX,portY+.26,-.745,.44,.12).rotation.y=Math.PI
+    box(cover,darkMetal,0,.44,.725,1.52,.36,.04,.02)
+    for(let i=-3;i<=3;i++)box(cover,brass,i*.19,.44,.745,.055,.28,.025,.008)
     for(const x of [-1.03,1.03]){
       box(cover,darkMetal,x,0,0,.03,.76,1.02,.015)
       for(let j=-2;j<=2;j++)box(cover,copper,x+(x>0?.018:-.018),j*.14,0,.024,.045,.9,.008)
     }
-    box(cover,brass,0,-.58,0,2.1,.08,1.52,.03)
+    for(const sign of [-1,1]){
+      box(cover,brass,0,-.58,sign*.74,2.1,.08,.04,.018)
+      box(cover,brass,sign*1.03,-.58,0,.04,.08,1.48,.018)
+    }
     cyl(cover,darkMetal,0,-.12,.73,.3,.05).rotation.x=Math.PI/2
     cyl(cover,steel,.7,-.36,.74,.075,.04).rotation.x=Math.PI/2
     cyl(cover,statusLed,.7,-.36,.76,.048,.04).rotation.x=Math.PI/2
@@ -335,6 +420,8 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
     const innerPts=shadePts.slice().reverse().map(([r,y])=>[Math.max(.22,r-.05),Math.max(.02,y-.03)])
     lathe(shade,shell(porcelain.clone()),innerPts,48,0,0,0,T.DoubleSide)
     torus(shade,brass,1.64,.045,0,0,0)
+    const lip=shell(porcelain.clone())
+    lathe(shade,lip,[[1.6,0],[1.54,-.075],[1.25,-.13],[.82,-.19],[.34,-.22]],56,0,0,0,T.DoubleSide)
     lathe(shade,brass,[[.32,1.22],[.3,1.36],[.2,1.42],[.12,1.44]],36)
     for(let i=0;i<8;i++){
       const a=i*Math.PI/4
@@ -345,7 +432,8 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
     motion=v=>{
       filament.emissiveIntensity=v*5.2
       glass.emissive.set(0xffaa38);glass.emissiveIntensity=v*1.45
-      poolMat.opacity=v*.3
+      lip.emissive.set(0xffac43);lip.emissiveIntensity=v*1.9
+      poolMat.opacity=v*.72
     }
   }else if(id==='plant-alert'){
     const clay=dimmable(mat(0xc05a30,.04,.74)),saucerMat=dimmable(mat(0x9a4321,.08,.52))
@@ -807,15 +895,26 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
     }
   }
 
+  function run(v,env){
+    if(!supply.ok)v=0
+    lens.emissive.set(0xffa231);lens.emissiveIntensity=v*2.1
+    light.intensity=v*6.5;motion(v,env)
+  }
+
   return {
-    root,parts,pin,
+    root,parts,pin,trimTarget,
     setCutaway,setInspectMode,setCoupled,setScrewdriver,setSignalPulse,
     get inspectMode(){return inspectMode},
     get coupled(){return coupled},
     pulse(t){effect(t)},
-    run(v,env){
-      lens.emissive.set(0xffa231);lens.emissiveIntensity=v*2.1
-      light.intensity=v*6.5;motion(v,env)
-    }
+    setSupply(centivolts){
+      if(id!=='night-light')return
+      supply=trimSupply(centivolts)
+      if(Number.isFinite(centivolts))trimTarget.rotation.z=(500-centivolts)*Math.PI/90
+      statusLed.emissiveIntensity=supply.ok?.85:0
+      if(!supply.ok)run(0)
+      return {...supply}
+    },
+    run
   }
 }

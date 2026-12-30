@@ -4,6 +4,7 @@ const validIndex = length => i => Number.isInteger(i) && i >= 0 && i < length
 export function createBuildState(savedHistory) {
   const saved = Array.isArray(savedHistory) ? {placed: savedHistory} : savedHistory ?? {}
   return {
+    ...(Number.isInteger(saved.trim)&&saved.trim>=450&&saved.trim<=550?{trim:saved.trim}:{}),
     placed: [...list(saved.placed)],
     screws: {...saved.screws},
     wires: {...saved.wires},

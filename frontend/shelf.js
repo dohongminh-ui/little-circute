@@ -121,36 +121,60 @@ export function createShelf({sessions,R,S,table,group,mat,mesh,box,cyl,wire,wood
     souvenir.children.at(-1).material.emissive.set(on?0xff6800:0x000000)
   }
   plants(false)
+  let demo=false
+  const demoLabels=[['Dim the room','Bring back daylight'],['Dry the soil','Water the plant'],['Move a hand closer','Move the hand away']]
+  $('shelfDemo').onclick=()=>{demo=!demo;draw()}
   function draw(){
     if(!active)return
-    const width=Math.max(16.5,11.4*innerWidth/innerHeight),height=width*innerHeight/innerWidth
+    const portrait=innerHeight>innerWidth*1.3
+    const width=portrait?Math.max(5.25,(selected===2?15:12)*innerWidth/innerHeight):Math.max(16.5,11.4*innerWidth/innerHeight)
+    const height=width*innerHeight/innerWidth
+    const center=portrait?(selected-1)*5:0
+    const rise=portrait?height*(selected===2?.117:.14):0
     Object.assign(camera,{left:-width/2,right:width/2,top:height/2,bottom:-height/2,near:.1,far:80})
-    camera.position.set(0,5.25,23);camera.lookAt(0,1.1,0);camera.updateProjectionMatrix()
+    camera.position.set(center,5.25-rise,23);camera.lookAt(center,1.1-rise,0);camera.updateProjectionMatrix()
     spot.position.set((selected-1)*5,4.38,2.4)
-    sample.light(earned[0])
-    displayBin.setAngle(earned[2]?48:16)
+    $('shelfDemo').textContent=demoLabels[selected][Number(demo)]
+    $('shelfDemo').setAttribute('aria-pressed',String(demo))
+    sample.light(selected===0?demo:earned[0])
+    indicator.material.emissive.set((selected===1?demo:earned[1])?0xff6000:0)
+    indicator.material.emissiveIntensity=3
+    indicator.material.color.set(selected===1&&!demo?0x67492f:0xe9a336)
+    displayBin.setAngle(selected===2?(demo?80:0):16)
+    key.intensity=selected===0&&demo?.32:2.1
     R.shadowMap.needsUpdate=true
     R.render(room,camera)
     const unit=innerWidth/width
+    if(portrait){
+      $('choices').style.width='98%'
+      $('choices').style.top='56%'
+      $('choices').style.height='54px'
+      return
+    }
     $('choices').style.width=unit*15+'px'
     $('choices').style.top=innerHeight/2-4*unit+'px'
     $('choices').style.height=6.04*unit+Math.max(0,42-unit*.83)+'px'
   }
   function choose(i,mode){
+    if(selected!==i)demo=false
     selected=i
     const p=catalog[i]
     buildMode=mode??sessions.lastMode(p.id)??buildMode
     const inProgress=sessions.started(p.id,buildMode)
     const modeTag=buildMode==='irl'?'Loose parts':'Faulty circuit'
     $('shelfName').textContent=p.title
-    $('shelfMeta').textContent='Job 0'+(i+1)+'  /  '+p.level+'  /  '+p.topic
-    $('shelfBrief').textContent=earned[i]?p.reward:p.brief
+    $('shelfMeta').textContent='Job 0'+(i+1)+'  /  '+p.topic
+    $('shelfBrief').textContent=earned[i]?p.reward:buildMode==='repair'?p.brief:[
+      'Make a lamp that wakes up when the room goes dark.',
+      'Wire a soil probe so the light comes on only when the plant needs water.',
+      'Make the lid open for a nearby hand and close when it moves away.'
+    ][i]
     $('begin').hidden=!p.playable
     $('begin').textContent=inProgress?`Resume · ${modeTag}`:earned[i]?(buildMode==='irl'?'Build again':'Repair again'):(buildMode==='irl'?'Start building →':'Start repair →')
     $('modeIrl').setAttribute('aria-pressed',String(buildMode==='irl'))
     $('modeRepair').setAttribute('aria-pressed',String(buildMode==='repair'))
     const hintEl=$('modeHint')
-    if(hintEl)hintEl.textContent=buildMode==='irl'?'Place loose parts & wire the breadboard yourself.':'Start with a pre-wired faulty circuit to diagnose.'
+    if(hintEl)hintEl.textContent=buildMode==='irl'?'Seat the parts, wire the board, then assemble.':'Find the fault in a wired circuit.'
     $('previewNote').hidden=!!p.playable
     $('shelfCount').textContent=earned.every(Boolean)?'✓ Collection complete':earned.filter(Boolean).length+' of '+catalog.length+' built'
     $('sessionNote').hidden=saved
@@ -165,7 +189,7 @@ export function createShelf({sessions,R,S,table,group,mat,mesh,box,cyl,wire,wood
     const el=document.createElement('button')
     el.innerHTML='<b></b><span></span>'
     el.firstChild.textContent=p.title
-    el.onclick=()=>choose(i)
+    el.onclick=()=>i===selected?$('shelfDemo').click():choose(i)
     $('choices').append(el)
   })
   function nextUnbuilt(fromId){
@@ -177,17 +201,20 @@ export function createShelf({sessions,R,S,table,group,mat,mesh,box,cyl,wire,wood
     return -1
   }
   function open(focusIndex=null){
-    active=true
+    active=true;demo=false
     document.body.classList.add('browsing')
     $('shelf').hidden=false
     $('bench').inert=true
     choose(focusIndex!=null&&focusIndex>=0&&focusIndex<catalog.length?focusIndex:current)
     document.title='Little Circuit — Project shelf'
   }
+  $('shelf').addEventListener('click',e=>{
+    if(e.target===$('shelf')&&innerHeight>innerWidth*1.3&&e.clientY>innerHeight*.1&&e.clientY<innerHeight*.52)$('shelfDemo').click()
+  })
   $('modeIrl').onclick=()=>choose(selected,'irl')
   $('modeRepair').onclick=()=>choose(selected,'repair')
   $('begin').onclick=()=>{
-    active=false;current=selected
+    demo=false;draw();active=false;current=selected
     $('shelf').hidden=true
     $('bench').inert=false
     document.body.classList.remove('browsing')

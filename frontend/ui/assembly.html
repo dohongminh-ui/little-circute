@@ -30,12 +30,19 @@
     <label for="trial" id="trialLabel"></label>
     <input id="trial" type="range">
     <div id="result"></div>
+    <button id="holdSensor">Hold to test</button>
+    <div id="railControl" hidden>
+      <label for="railTrim">DC OUT <output id="railValue"></output></label>
+      <input id="railTrim" aria-label="Supply trim in hundredths of a volt" type="range" min="450" max="550" step="1" value="500">
+      <small id="railNote"></small>
+    </div>
     <div id="outputTraceWrap"><small>Output history · steps</small><svg id="outputTrace" viewBox="0 0 240 42" role="img" aria-label="Output step history"></svg></div>
     <div id="liveLimitRow">
       <label for="liveLimit">Threshold <span id="liveLimitOp"></span></label>
       <input id="liveLimit" type="number" min="0" max="1023" step="1">
       <button id="liveLimitReset" type="button" title="Reset to sketch threshold">Reset</button>
     </div>
+    <details id="traceDrawer"><summary>Trace the sketch</summary>
     <div id="stepControls">
       <span id="codeCaption">Simplified live loop</span>
       <div class="stepBtns">
@@ -50,6 +57,7 @@
     <details id="fullSketchBox">
       <summary>Full Arduino sketch (.ino)</summary>
       <pre id="fullSketchCode"></pre>
+    </details>
     </details>
     <div class="tryActions">
       <button id="tryAction"></button>

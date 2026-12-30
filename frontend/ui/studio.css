@@ -1,0 +1,59 @@
+/* Cabinet rail, printed job docket and matched instruments. */
+#shelf #mast{background:#183b34;color:#ffefc7;border:0;border-bottom:3px solid #ca9859;box-shadow:0 4px 12px #1f100e52;padding:12px 4vw}
+#shelf #mast:after,#shelfTitle,#choices button span:before,#bench #notebook:before{display:none}
+#shelf #wordmark{color:#fff2cd;letter-spacing:-.6px;font-weight:900}
+#shelf #shelfCount{background:none;border:0;color:#f2d19b;font:700 13px monospace;letter-spacing:1px;text-transform:uppercase;padding:0}
+#shelf #choices button{gap:0;text-shadow:none}
+#shelf #choices button b{background:linear-gradient(165deg,#f8dc9a,#ce9753);color:#412910;border:1px solid #65431c;border-radius:3px;box-shadow:inset 0 0 0 2px #f9e4b071,0 2px 1px #392110b0;padding:.35em 1.1em;transform:none;font:850 clamp(13px,1.32vw,20px) var(--type);letter-spacing:0}
+#shelf #choices button b:before,#shelf #choices button b:after{content:'';display:block;position:absolute;top:46%;width:4px;height:4px;background:#523519;border:0;border-radius:50%;left:6px;box-shadow:0 1px #ffe0a2}
+#shelf #choices button b:after{left:auto;right:6px}
+#shelf #choices button:is(:hover,[aria-pressed=true]) b{background:#153d33;color:#ffedba;border-color:#f3c680;box-shadow:0 0 0 2px #54321a,0 3px 6px #39201388}
+#shelf #choices button span{margin:4px 0 0;color:#fff2cc;background:#442616db;min-height:0;border-radius:2px;font:700 10px/1 monospace;padding:4px 7px;letter-spacing:1px}
+#shelf #brief{padding:15px 24px;border:0;border-left:6px solid #c36236;border-radius:2px;box-shadow:0 3px #c5a77e,0 6px 16px #180b0a66;background:#fff3d6;color:#273a33;bottom:3%;width:min(805px,94%);gap:20px}
+#shelf #brief h2,#bench #subject{font:700 clamp(23px,2vw,31px)/1.1 Georgia,serif;color:#163b32;margin:5px 0}
+#shelf #shelfMeta,#bench #tag{font:700 11px monospace;letter-spacing:1px;color:#964020}
+#shelf #shelfBrief{font-size:15px;font-weight:650;max-width:46ch}
+#shelf #shelfDemo{display:inline-flex;align-items:center;gap:9px;background:none;border:0;border-radius:0;padding:5px 0;margin:4px 0 0;color:#1c5144;font:900 14px var(--type);box-shadow:none;text-shadow:none;min-height:34px}
+#shelfDemo:before{content:'';width:28px;height:14px;border-radius:2px;background:#31483c;border:2px solid #20342c;box-shadow:inset 11px 0 #f6bd67}
+#shelfDemo[aria-pressed=true]:before{box-shadow:inset -11px 0 #f6bd67}
+#shelf #brief .modePick{background:none;border:0;padding:0;gap:0}
+#shelf #brief .modePick button{border-radius:0;border-bottom:2px solid #d6bd97;min-height:35px;color:#5d5141}
+#shelf #brief .modePick [aria-pressed=true]{background:none;color:#163b32;border-color:#ba5526}
+#shelf #brief #begin,#bench #nextToolBtn,#assembly #finishBuild{background:#1b5042;color:#fff6df;border:1px solid #13382f;border-radius:4px;box-shadow:0 2px #112d27;font-weight:800}
+#bench header button,#bench header button:is(#guideBtn,#wireMenu,#blueprintBtn,#code),#bench .tool,#assembly #assemblyBar button:not(#finishBuild),#bench #unfold{border:1px solid #382c1d80;box-shadow:0 2px 3px #25160782;border-radius:5px;background:#fff1cd;color:#25382f;font-weight:800}
+#bench header button[aria-pressed=true],#bench header button.on{background:#f1b562!important}
+#bench #tester,#assembly :is(#taskCard,#tryProduct,#assemblyCue){background:#193b35;color:#ffefce;border:1px solid #c79862;box-shadow:inset 0 0 0 3px #102e29,0 3px 7px #24170f66;border-radius:6px}
+#bench #tester :is(.room b,.testLabel,#memoryRow){color:#fff1d0;font-size:13px}
+#bench #tester #soilRead:not(.fault){background:#d6dfba;color:#1c3323;border-radius:2px;border-color:#142a21}
+#bench #tester #soilRead.fault{border-radius:2px}
+#scope summary{cursor:pointer;color:#f3dcae;font:12px monospace;padding:5px 0}
+#bench #tester :is(#presets button,#hold),#bench #action{border-radius:3px;background:#f8eaca;color:#263c35;border:1px solid #bca881;box-shadow:none;font-size:13px;min-height:34px;padding:5px 8px}
+#bench #tester button[aria-pressed=true]{background:#ecb361}
+#bench #notebook{background:#fff3d6;border-radius:2px;border:0;border-top:4px solid #bd5b2b;box-shadow:0 3px 8px #20130c55}
+#pages .flowChip{color:#695137;background:none;border:0;border-bottom:2px solid #d4bb92;border-radius:0;padding:5px 0;font-size:11px;line-height:1.2;min-height:0;aspect-ratio:auto}
+#pages .flowChip.current,#pages .flowChip.done{color:#164338;border-color:#1b5849}
+#pages .flowChip.current{border-color:#c35828}
+#bench #action{background:transparent;color:#214b41}
+#assembly #tray,#assembly #modules button,#assembly #taskList .taskItem{border-radius:4px}
+#assembly #tryProduct :is(#codeCaption,#trialLabel){color:#ffdca8}
+#assembly #holdSensor{background:#fae6bd;color:#243d35;min-height:36px;border:0;border-radius:3px;touch-action:none;user-select:none}
+#assembly #holdSensor:active{background:#f8b65d}
+#assembly #railControl{padding:8px 10px;background:#d2debb;color:#182d22;border:2px solid #0d2921;font:700 13px monospace}
+#railControl label{display:flex;justify-content:space-between;align-items:center;color:inherit}
+#railControl output{font:700 17px monospace}
+#railControl input{width:100%;accent-color:#9b461e;cursor:ew-resize;margin:3px 0}
+#assembly #railControl.trip{background:#ffcb96}
+#assembly #finishBuild:disabled{opacity:.6}
+@media(min-width:771px){#bench .fieldDock{max-height:calc(100dvh - 96px);bottom:16px;overflow-y:auto;scrollbar-width:thin}#bench header{top:13px}#bench footer>span{display:none}#bench #notebook{padding:12px 15px}#bench #tester{padding:10px 13px}}
+@media(max-width:770px),(max-height:680px){#shelf #brief{padding:9px 14px;gap:8px;bottom:2%}#shelf #shelfBrief{font-size:13px}#shelf #brief h2{font-size:20px;margin:3px 0}#shelf #choices button b{font-size:12px}#shelf #choices button span{font-size:9px}#shelf #shelfDemo{margin:0}#shelf #modeHint{display:none}}
+@media(max-height:560px){#shelf #brief h2,#shelf #shelfMeta,#shelf #shelfBrief{display:none}#shelf #brief{display:flex;align-items:center}#shelf #brief .dispatch{display:flex;flex:2;gap:5px;padding-left:6px}#shelf #brief .dispatch button{font-size:12px;padding:4px;min-height:34px}#shelf #brief #begin{width:auto}#shelf #brief .modePick{flex:1}#shelf #mast{padding:4px 3vw}}
+
+#traceDrawer>summary{cursor:pointer;padding:8px 0;color:#ffe2af;font-weight:800;border-block:1px solid #dfbf865c}
+#traceDrawer #liveCode{margin:8px 0}
+#assembly #taskCard .terminal-pick button{font:700 12px var(--type);border-radius:3px;box-shadow:none}
+#assembly #tryProduct{padding:14px;gap:7px}
+#assembly #tryProduct h2{font:700 22px Georgia,serif}
+#assembly #tryProduct .tryActions button{border-radius:3px}
+#bench #scope:not([open]){margin-bottom:-10px}
+@media(max-aspect-ratio:10/13){#shelf #choices button b{padding:6px 11px}#shelf #choices button span{font-size:8px}#shelf #brief{bottom:2%;max-height:33%;overflow:auto}#shelf #brief .dispatch{gap:4px}#shelf #brief #begin{min-height:39px;padding:5px}#shelf #brief #shelfDemo{min-height:34px}#shelf #choices{z-index:2}}
+@media(max-aspect-ratio:10/13) and (max-height:760px){#shelf #brief{padding-block:6px;gap:3px}#shelf #brief h2{display:none}#shelf #brief #shelfBrief{line-height:1.23}#shelf #brief #begin{font-size:15px}#shelf #brief #shelfDemo{padding-block:1px}}

@@ -1,3 +1,4 @@
+import {mountTerminals} from './terminal-pick.js'
 import {createPlayback} from './playback.mjs'
 import * as T from 'three'
 import {product} from './products.js'
@@ -134,10 +135,10 @@ export function createAssembly(tools){
         w.mesh.visible=isWired
         if(isWired&&w.tubeMesh?.geometry)w.tubeMesh.geometry.setDrawRange(0,w.totalCount)
         if(w.extrasGroup)w.extrasGroup.visible=isWired
-        const isNextWire=task?.kind==='wire'&&task.partIndex===i&&task.wire?.id===w.id
+        const isNextWire=task?.kind==='wire'&&task.partIndex===i&&!isWired
         if(w.startPin)w.startPin.visible=isNextWire
         if(w.endPin)w.endPin.visible=isNextWire
-        if(w.guideLine)w.guideLine.visible=isNextWire&&!isWired
+        if(w.guideLine)w.guideLine.visible=false
       })
     })
     model.setCoupled(isBinCoupled())
@@ -245,18 +246,10 @@ export function createAssembly(tools){
 
     // On-model interactive wire terminal / mechanical coupling target
     const wireBtn=$('wireTarget')
-    if(task?.kind==='wire'&&task.wire){
-      const wp=model.root.localToWorld(task.wire.endPt.clone()).project(camera)
-      wireBtn.hidden=false
-      wireBtn.textContent='⚡'
-      wireBtn.style.left=((wp.x+1)*w/2)+'px'
-      wireBtn.style.top=((1-wp.y)*h/2)+'px'
-      wireBtn.title=`Connect ${task.wire.color}: ${task.wire.from} → ${task.wire.to}`
-      wireBtn.setAttribute('aria-label',wireBtn.title)
-    }else if(task?.kind==='couple'&&task.coupling){
+    if(task?.kind==='couple'&&task.coupling){
       const wp=model.root.localToWorld(task.coupling.anchor.clone()).project(camera)
       wireBtn.hidden=false
-      wireBtn.textContent='⛓'
+      wireBtn.textContent='+'
       wireBtn.style.left=((wp.x+1)*w/2)+'px'
       wireBtn.style.top=((1-wp.y)*h/2)+'px'
       wireBtn.title=task.coupling.label
@@ -577,7 +570,7 @@ export function createAssembly(tools){
     if(event!=='toggle'||running)trial()
   })
   function stepControl(event){
-    if(!allComplete(model.parts,build))return
+    if(!allComplete(model.parts,build)||held||$('finishBuild').disabled)return
     cancelAnimationFrame(demoFrame)
     model.pulse(0)
     playback.send(event)
@@ -614,7 +607,54 @@ export function createAssembly(tools){
     return curStep
   }
 
+  let terminals,held=null,turn=null
+  function distanceTo(node,e){
+    const pt=node.getWorldPosition(new T.Vector3()).project(camera)
+    return Math.hypot((pt.x+1)*innerWidth/2-e.clientX,(1-pt.y)*innerHeight/2-e.clientY)
+  }
+  function setRail(v){
+    const supply=model.setSupply(v)
+    $('railTrim').value=v
+    $('railValue').textContent=supply.volts.toFixed(2)+' V'
+    $('railTrim').setAttribute('aria-valuetext',$('railValue').textContent)
+    $('railNote').textContent=supply.ok?'4.90–5.10 V  /  Drag the brass slot':'Output isolated · return to 4.90–5.10 V'
+    $('railControl').classList.toggle('trip',!supply.ok)
+    $('finishBuild').disabled=!supply.ok
+    if(!supply.ok){
+      cancelAnimationFrame(frame);cancelAnimationFrame(demoFrame);actuatorRunning=false
+      value=targetValue=0;stopSignalLoop();playback.send('live')
+      $('result').textContent='Supply isolated · LED off'
+      $('liveCode').replaceChildren();$('signalChain').textContent='Controller offline'
+      $('stepNote').hidden=true
+      outputHistory=[];renderOutputTrace()
+    }
+    shadowDirty=true;draw()
+  }
+  function adjust(v){
+    build.trim=Math.min(550,Math.max(450,Math.round(v)))
+    setRail(build.trim);trial();tools.onProgress?.()
+  }
+  $('railTrim').oninput=e=>adjust(e.target.valueAsNumber)
+  function press(id){
+    if(held||turn||panel.hidden||!allComplete(model.parts,build))return
+    cancelAnimationFrame(demoFrame);playback.send('live')
+    held={id,previous:$('trial').value}
+    $('trial').value=lesson.demo
+    trial()
+  }
+  function release(id){
+    if(!held||held.id!==id)return
+    $('trial').value=held.previous;held=null;trial()
+  }
+  const hold=$('holdSensor')
+  hold.onpointerdown=e=>{if(!e.button){hold.setPointerCapture(e.pointerId);press(e.pointerId)}}
+  hold.onpointerup=hold.onpointercancel=hold.onlostpointercapture=e=>release(e.pointerId)
+  hold.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();press('key')}}
+  hold.onkeyup=()=>release('key')
+  hold.onblur=()=>release('key')
+  window.addEventListener('blur',()=>{if(held)release(held.id);turn=null})
   function trial(){
+    if($('finishBuild').disabled)return
     const env=Number($('trial').value),n=lesson.reading(env)
     const on=previewWrite(liveSketch,n,lesson.output)[lesson.output]
     const servo=lesson.actuator==='servo'
@@ -646,17 +686,18 @@ export function createAssembly(tools){
   }
 
   function runInteractiveAction(){
-    if(!allComplete(model.parts,build))return
+    if(!allComplete(model.parts,build)||held||$('finishBuild').disabled)return
     cancelAnimationFrame(demoFrame)
     playback.send('live')
     const slider=$('trial')
     const id=lesson.projectId
     if(id==='night-light'){
       const targetVal=Number(slider.value)>40?8:88
-      const startVal=Number(slider.value),start=performance.now(),dur=reduced.matches?1:520
+      if(reduced.matches){slider.value=targetVal;trial();return}
+      const startVal=Number(slider.value),start=performance.now(),dur=520
       sound(targetVal<40?520:720)
       function step(now){
-        const t=Math.min(1,(now-start)/dur)
+        const t=Math.max(0,Math.min(1,(now-start)/dur))
         const ease=1-Math.pow(1-t,3)
         slider.value=Math.round(startVal+(targetVal-startVal)*ease)
         trial()
@@ -665,10 +706,11 @@ export function createAssembly(tools){
       step(start)
     }else if(id==='plant-alert'){
       const startVal=Number(slider.value),targetVal=startVal>650?140:820
-      const watering=targetVal>startVal,start=performance.now(),dur=reduced.matches?1:1100
+      if(reduced.matches){slider.value=targetVal;trial();return}
+      const watering=targetVal>startVal,start=performance.now(),dur=1100
       sound(watering?640:420)
       function step(now){
-        const t=Math.min(1,(now-start)/dur)
+        const t=Math.max(0,Math.min(1,(now-start)/dur))
         const ease=1-Math.pow(1-t,3)
         slider.value=Math.round(startVal+(targetVal-startVal)*ease)
         model.pulse(watering?t:0)
@@ -678,10 +720,11 @@ export function createAssembly(tools){
       }
       step(start)
     }else{
-      const start=performance.now(),dur=reduced.matches?1:1800
+      if(reduced.matches){slider.value=Number(slider.value)>10?6:70;trial();return}
+      const start=performance.now(),dur=1800
       sound(580)
       function step(now){
-        const t=Math.min(1,(now-start)/dur)
+        const t=Math.max(0,Math.min(1,(now-start)/dur))
         const cm=t<.4?Math.round(70-64*(t/.4)):t<.72?6:Math.round(6+64*((t-.72)/.28))
         slider.value=cm
         model.pulse(t<.75?t/.75:0)
@@ -735,7 +778,7 @@ export function createAssembly(tools){
     testBtn.hidden=!(task.kind==='couple'&&lesson.projectId==='smart-bin')
     const toolEl=$('taskToolBadge')
     if(toolEl){
-      toolEl.textContent=task.kind==='fasten'?'⊕ Phillips #1':task.kind==='wire'?'⚡ Jumper Lead':'⛓ Linkage Clevis'
+      toolEl.textContent=task.kind==='fasten'?'⊕ Phillips #1':task.kind==='wire'?'Leads':'Clevis'
     }
     const pipsEl=$('taskPips')
     if(pipsEl){
@@ -764,21 +807,7 @@ export function createAssembly(tools){
       $('taskTitle').textContent=task.part.name
       $('taskWhy').textContent=task.part.why
       const wired=build.wires[task.partIndex]??[]
-      list.replaceChildren(...task.part.wires.map(w=>{
-        const done=wired.includes(w.id)
-        const btn=document.createElement('button')
-        btn.className='taskItem'+(done?' done':'')
-        btn.disabled=done
-        const dot=document.createElement('i')
-        dot.className='wDot';dot.style.background=w.hex
-        const text=document.createElement('span')
-        const b=document.createElement('b');b.textContent=`${done?'✓ ':''}${w.color}: ${w.from} → ${w.to}`
-        const sm=document.createElement('small');sm.textContent=w.role
-        text.append(b,sm)
-        btn.append(dot,text)
-        btn.onclick=()=>connectWire(task.partIndex,w)
-        return btn
-      }))
+      terminals=mountTerminals(list,task.part.wires,wired,w=>connectWire(task.partIndex,w))
     }else{
       $('taskEyebrow').textContent=`COUPLE MECHANISM · ${task.done} / ${task.total}`
       $('taskTitle').textContent=task.part.name
@@ -790,7 +819,7 @@ export function createAssembly(tools){
         btn.className='taskItem'+(done?' done':'')
         btn.disabled=done
         const text=document.createElement('span')
-        const b=document.createElement('b');b.textContent=`${done?'✓ ':'⛓ '}${c.label}`
+        const b=document.createElement('b');b.textContent=`${done?'✓ ':''}${c.label}`
         const sm=document.createElement('small');sm.textContent=`${c.from} → ${c.to} · ${c.role}`
         text.append(b,sm)
         btn.append(text)
@@ -827,8 +856,7 @@ export function createAssembly(tools){
       const isLocked=!isPlaced&&missingPrerequisite(model.parts,build,i)!==undefined
       p.button.disabled=isComplete
       p.button.className=isLocked?'locked':''
-      const hasS=p.screws.length,hasW=p.wires.length,hasC=p.couplings.length
-      const badgeTxt=(hasS||hasW||hasC)?' · '+(hasS?'🔩':'')+(hasW?'⚡':'')+(hasC?'⛓':''):''
+      const badgeTxt=''
       p.button.textContent=(isComplete?'✓ ':'')+p.name+(isComplete?'':badgeTxt)
       p.button.title=p.button.textContent
       p.preview.rotation.set(.36,-.38,0)
@@ -842,14 +870,18 @@ export function createAssembly(tools){
       setStageBadge('COMPLETE')
       setWhy('')
       const id=lesson.projectId
-      $('tryAction').textContent=id==='night-light'?'Toggle Day / Night':id==='plant-alert'?'Water / Dry plant':'Wave hand 👋'
+      hold.textContent=id==='night-light'?'Hold to shade the sensor':id==='plant-alert'?'Hold to test dry soil':'Hold a hand near the sensor'
+      $('railControl').hidden=id!=='night-light'
+      $('finishBuild').disabled=false
+      if(model.trimTarget)setRail(build.trim??500)
+      $('tryAction').textContent=id==='night-light'?'Toggle Day / Night':id==='plant-alert'?'Water / Dry plant':'Wave hand'
       const linkBtn=$('toggleLinkage')
       linkBtn.hidden=id!=='smart-bin'
       linkBtn.setAttribute('aria-pressed',String(linkageLiveCoupled))
       linkBtn.textContent=linkageLiveCoupled?'Uncouple rod':'Couple rod'
       $('liveLimitOp').textContent=`(${liveSketch.op})`
       $('liveLimit').value=liveSketch.limit
-      hint.textContent='Real build complete! Step through the code, tune the threshold, or switch View to Cutaway / Signal flow.'
+      hint.textContent='Hold the sensor on the model to test it. Release to restore the previous reading.'
       trial()
     }else if(task){
       stopSignalLoop();playback.send('live')
@@ -860,7 +892,7 @@ export function createAssembly(tools){
       hint.textContent=message||(task.kind==='fasten'
         ?`Tighten each screw on ${task.part.name} (${task.done}/${task.total}) — tap any screw head or use the panel.`
         :task.kind==='wire'
-          ?`Wire ${task.wire.color} (${task.wire.from} → ${task.wire.to}) — tap ⚡ on the hardware or use the panel.`
+          ?'Choose both ends of a lead on the model or the terminal strip.'
           :`Test the bare servo motor if you like, then couple ${task.coupling.from} → ${task.coupling.to}.`)
       if(task.part.focus)frameCameraTo(task.part.focus)
       cancelAnimationFrame(frame);actuatorRunning=false;value=0;targetValue=0;model.run(0,lesson.initial);shadowDirty=true;draw()
@@ -909,13 +941,16 @@ export function createAssembly(tools){
       })
       if(best>=0){animateScrew(task.partIndex,best);return true}
     }else if(task.kind==='wire'&&task.wire){
-      const pts=[task.wire.endPt,task.wire.startPt].filter(Boolean)
-      for(const pt of pts){
-        const wp=model.root.localToWorld(pt.clone()).project(camera)
-        if(Math.hypot((wp.x+1)*w/2-clientX,(1-wp.y)*h/2-clientY)<38){
-          connectWire(task.partIndex,task.wire);return true
+      const wired=build.wires[task.partIndex]??[]
+      let nearest=null,best=24
+      for(const wire of task.part.wires){
+        if(wired.includes(wire.id))continue
+        for(const [side,node] of [['from',wire.startPin],['to',wire.endPin]]){
+          const d=distanceTo(node,{clientX,clientY})
+          if(d<best){best=d;nearest={id:wire.id,side}}
         }
       }
+      if(nearest){terminals.pick(nearest.id,nearest.side);return true}
     }else if(task.kind==='couple'&&task.coupling){
       const wp=model.root.localToWorld(task.coupling.anchor.clone()).project(camera)
       if(Math.hypot((wp.x+1)*w/2-clientX,(1-wp.y)*h/2-clientY)<40){
@@ -949,7 +984,16 @@ export function createAssembly(tools){
   }
 
   panel.onpointerdown=e=>{
-    if(e.button!==0||drag)return
+    if(e.button!==0||drag||held||turn)return
+    if(e.target===panel&&allComplete(model.parts,build)){
+      const sensor=model.parts[lesson.projectId==='night-light'?5:lesson.projectId==='plant-alert'?6:3].g
+      const d=distanceTo(sensor,e)
+      const screw=model.trimTarget?distanceTo(model.trimTarget,e):Infinity
+      if(screw<22&&screw<d){
+        panel.setPointerCapture(e.pointerId);turn={id:e.pointerId,x:e.clientX,v:build.trim??500};return
+      }
+      if(d<Math.max(25,scale*.34)){panel.setPointerCapture(e.pointerId);press(e.pointerId);return}
+    }
     const i=model.parts.findIndex(p=>p.button===e.target)
     if(i<0&&e.target!==panel)return
     if(i>=0&&(build.placed.includes(i)||pendingTask(model.parts,build)))return
@@ -959,6 +1003,8 @@ export function createAssembly(tools){
     e.target.setPointerCapture(e.pointerId)
   }
   panel.onpointermove=e=>{
+    if(turn?.id===e.pointerId){adjust(turn.v+(e.clientX-turn.x)/2);return}
+    if(held)return
     if(!drag){
       const task=pendingTask(model.parts,build)
       if(task?.kind==='fasten'){
@@ -991,6 +1037,8 @@ export function createAssembly(tools){
     draw()
   }
   panel.onpointerup=e=>{
+    if(turn?.id===e.pointerId){turn=null;return}
+    if(held?.id===e.pointerId){release(e.pointerId);return}
     if(!drag||drag.id!==e.pointerId)return
     const d=drag;drag=null
     if(d.index>=0&&d.moved)fit(distance(e))
@@ -1000,6 +1048,8 @@ export function createAssembly(tools){
     }
   }
   panel.onpointercancel=panel.onlostpointercapture=e=>{
+    if(turn?.id===e.pointerId)turn=null
+    release(e.pointerId)
     if(drag?.id!==e.pointerId)return
     drag=null;draw()
   }
@@ -1016,8 +1066,7 @@ export function createAssembly(tools){
   }
   $('wireTarget').onclick=()=>{
     const task=pendingTask(model.parts,build)
-    if(task?.kind==='wire'&&task.wire)connectWire(task.partIndex,task.wire)
-    else if(task?.kind==='couple'&&task.coupling)doCouple(task.partIndex,task.coupling)
+    if(task?.kind==='couple'&&task.coupling)doCouple(task.partIndex,task.coupling)
   }
   $('taskTestServo').onclick=runUncoupledServoTest
   $('whyToggle').onclick=()=>{
@@ -1087,12 +1136,14 @@ export function createAssembly(tools){
     $('liveLimit').value=liveSketch.limit
     trial()
   }
+  $('traceDrawer').ontoggle=()=>{if(!$('traceDrawer').open&&!panel.hidden&&allComplete(model.parts,build))stepControl('live')}
   $('stepNext').onclick=()=>stepControl('next')
   $('stepAuto').onclick=()=>stepControl('toggle')
   $('stepLive').onclick=()=>stepControl('live')
   $('trial').oninput=()=>{cancelAnimationFrame(demoFrame);model.pulse(0);trial()}
 
   function close(finish){
+    held=turn=null
     cancelAnimationFrame(frame);cancelAnimationFrame(seatFrame);cancelAnimationFrame(demoFrame);cancelAnimationFrame(spinFrame);cancelAnimationFrame(screwFrame);cancelAnimationFrame(wireFrame);cancelAnimationFrame(camFrame);cancelAnimationFrame(servoTestFrame)
     seatFrame=0;hoveredScrew=-1
     stopSignalLoop();playback.send('live');actuatorRunning=false
@@ -1126,11 +1177,13 @@ export function createAssembly(tools){
     model=prepare(lesson.projectId,sketch.pin)
     const clean=sanitizeBuildState(model.parts,createBuildState(history))
     build=history&&typeof history==='object'&&!Array.isArray(history)?Object.assign(history,clean):clean
+    if(model.trimTarget)model.setSupply(build.trim??500)
     model.setInspectMode('solid');model.setScrewdriver(null);model.setSignalPulse(0,{active:false,phase:'none',servoHold:false});scene.add(model.root)
     panel.hidden=false;document.body.classList.add('assembling');$('bench').inert=true
     $('assemblyDevice').textContent=lesson.title
     $('trialLabel').textContent=lesson.control
     Object.assign($('trial'),{min:lesson.min??0,max:lesson.max,value:lesson.initial})
+    $('traceDrawer').open=false
     $('fullSketchBox').open=false
     $('modules').replaceChildren(...model.parts.map((p,i)=>{
       tray.add(p.preview)
