@@ -2,7 +2,17 @@
 
 Member 3 · Lâm · [Approved plan](docs/MASTER-PLAN.md) · [Audit log](DEVLOG.md)
 
-The runtime supports **V1 comparison rules** and a standalone **Arduino subset lexer and parser**. It has no install-time dependencies. V1 consumes a sensor sample, evaluates the player's rule and returns a commanded pin state. The simulator determines what a connected device does. Minh’s frontend decides whether the project passes.
+The runtime supports **V1 comparison rules** and a standalone **Arduino subset analyzer**. It has no install-time dependencies. V1 consumes a sensor sample, evaluates the player's rule and returns a commanded pin state. The simulator determines what a connected device does. Minh’s frontend decides whether the project passes.
+
+## Check a complete sketch
+
+From the repository root, try this in PowerShell. Replace `ligth` with `light` and run it again.
+
+```powershell
+node --input-type=module -e "import { analyze } from './runtime/language/analyzer.mjs'; const result = analyze('void setup(){} void loop(){int light = analogRead(A0); if(ligth > 600) digitalWrite(9,HIGH);}'); console.log(result.valid, result.diagnostics)"
+```
+
+Use `analyze` for complete sketches, `parse` for syntax and `tokenize` to inspect source spelling. The [semantic tests](tests/analyzer.test.mjs) include Arduino API examples, incorrect programs and assignment warnings.
 
 ## Tokenize a sketch
 
@@ -20,7 +30,7 @@ Run this from the same directory to see how the parser groups those tokens.
 node --input-type=module -e "import { parse } from './runtime/language/parser.mjs'; console.dir(parse('int light = analogRead(A0);'), { depth: null })"
 ```
 
-See the [language guide](docs/LANGUAGE-SPEC.md) for source spans, syntax trees and diagnostics. Parsing does not execute the sketch. Semantic analysis, the interpreter, Code Lab and AVR engine remain planned work.
+See the [language guide](docs/LANGUAGE-SPEC.md) for source spans, syntax trees and semantic diagnostics. The analyzer inspects source without executing it. The interpreter, Code Lab and AVR engine remain planned work.
 
 ## Run the tests
 

@@ -1,5 +1,19 @@
 # Runtime development log
 
+## Milestone 3 · Semantic analysis
+
+**Owner** Lâm, Member 3 · **Starting revision** `adb9437` on `Lam`
+
+The [analyzer](language/analyzer.mjs) checks a complete sketch after parsing. It collects function signatures before visiting bodies and tracks visible symbols in nested scopes. It checks entry points, return paths, assignments, loop control, array sizes, known indexes, Arduino calls and constant operations. The [language guide](docs/LANGUAGE-SPEC.md) documents signatures, limits, diagnostics and deferred runtime behavior.
+
+Review found that array initializers, call arguments and return values needed the same width checks as scalar declarations. The analyzer now also handles a guaranteed return from the first do-while iteration and detects assignments nested inside conditions. Serial signatures explicitly declare support for text. The typo example reports ligth at line 4, column 9 with light as the suggestion.
+
+On Node v26.13.1, all 16 [semantic tests](tests/analyzer.test.mjs), 65 runtime tests and 157 combined JavaScript tests passed. Counts overlap. The analyzer reached 100% line and function coverage and 99.15% branch coverage. The existing frontend module-type warning remains.
+
+A separate seeded smoke test combined 19 operand forms and 19 operators into 5,000 sketches. It verified result consistency and diagnostic spans, with 2,391 accepted and 2,609 rejected. These checks do not establish correctness for every sketch.
+
+Codex assisted with the code, tests, review and documentation. No new packages or frontend changes. The analyzer runs entirely locally. It does not execute a sketch, make network calls or decide mission success.
+
 ## Milestone 2 · Parser and abstract syntax tree
 
 **Owner** Lâm, Member 3 · **Starting revision** `cb563a5` on `Lam`
