@@ -1,5 +1,17 @@
 # Runtime development log
 
+## Milestone 1 · Lexer and tokenizer
+
+**Owner** Lâm, Member 3 · **Starting revision** `da74615` on `Lam`
+
+The new [lexer](language/lexer.mjs) exposes `tokenize(source, options)` independently of the V1 engine. A single pass preserves source spelling and locations, skips comments and whitespace, and resolves longer operators first. Diagnostics stop the scan at the first lexical error. The default limits are 64 KiB of UTF-8 input and 20,000 tokens excluding EOF. See the [language guide](docs/LANGUAGE-SPEC.md) for examples and limitations.
+
+The [13 new cases](tests/lexer.test.mjs) include a complete Night Light sketch, CRLF and Unicode locations, malformed literals, resource budgets and explicit signed types. Review found that signed was initially treated as a name. A regression test now distinguishes it from signedValue. Tokens and diagnostics share a source span helper.
+
+On Node v26.13.1, all 35 runtime tests and all 127 combined JavaScript tests passed. The lexer measured 100% line, function and branch coverage. A separate seeded check verified token ordering, source slices and diagnostic bounds on 5,000 generated inputs. Four 64 KiB stress cases exercised long names, numbers and comments. The existing frontend module-type warning remains.
+
+Codex assisted with implementation, tests, review and documentation under Lâm’s approved design. This milestone adds no dependencies. The lexer leaves directive processing, grammar, types and execution to later stages. V1 and the frontend bundle remain unchanged.
+
 ## Milestone 0 · V1 audit and foundation
 
 **Owner** Lâm, Member 3 · **Starting revision** `883ba3f` on `Lam` · **Decision** Q102 approved the [master plan](docs/MASTER-PLAN.md).
