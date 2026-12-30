@@ -1,5 +1,17 @@
 # Runtime development log
 
+## Milestone 2 · Parser and abstract syntax tree
+
+**Owner** Lâm, Member 3 · **Starting revision** `cb563a5` on `Lam`
+
+The [parser](language/parser.mjs) consumes Milestone 1 tokens, builds a source-located tree and returns the first diagnostic on failure. It uses recursive descent and precedence climbing. Both active recursion and output tree height are bounded. An iterative chain of additions can produce a deep tree even when the source has no parentheses.
+
+The [14 parser tests](tests/parser.test.mjs) cover declarations, functions, arrays, loops, operator binding, directives, nested statements, invalid input and resource limits. Review caught overly permissive header spelling, a rejected trailing comma in array initializers and a missing macro value pointing to the following line. Regression cases now cover those inputs.
+
+On Node v26.13.1, all 49 runtime tests and 141 combined JavaScript tests passed. Parser line, function and branch coverage each measured 100%. A separate seeded run checked 5,000 mixed syntax inputs for crashes and out-of-range diagnostics. The existing frontend module-type warning remains.
+
+Codex assisted with implementation, tests, review and documentation. No new dependencies or changes to the game. The [language guide](docs/LANGUAGE-SPEC.md) describes the tree and limits. The parser does not resolve names, validate types, expand directives or run sketches.
+
 ## Milestone 1 · Lexer and tokenizer
 
 **Owner** Lâm, Member 3 · **Starting revision** `da74615` on `Lam`

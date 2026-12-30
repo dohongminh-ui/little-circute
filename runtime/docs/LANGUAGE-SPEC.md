@@ -1,6 +1,6 @@
-# Arduino subset · lexical contract
+# Arduino subset · tokens and syntax trees
 
-Milestone 1 implements the [lexer](../language/lexer.mjs). Parsing, preprocessing, type checks and execution follow in later milestones. The [master plan](MASTER-PLAN.md) defines their scope.
+Milestone 1 implements the [lexer](../language/lexer.mjs). Milestone 2 adds the [parser](../language/parser.mjs). Directive resolution, type checks and execution follow in later milestones. The [master plan](MASTER-PLAN.md) defines their scope.
 
 ## Read a rule
 
@@ -57,4 +57,51 @@ Stop at the first lexical error. Return the valid prefix and an EOF marker at th
 
 Each issue carries code, message, severity, category and the same source coordinates as tokens. Source-level errors point to the start of the document. By default the scanner allows 65,536 UTF-8 bytes and 20,000 tokens plus EOF. Pass `{ maxSourceBytes, maxTokens }` as the optional second argument to override either budget. Invalid host limits throw RangeError. Invalid sketch text returns a diagnostic.
 
-**Experiment.** Replace the assignment in the example with `==`. It becomes one two-character operator. Try `= =` and observe two separate operators instead. The parser will decide which sequence is legal in a declaration.
+**Experiment.** Replace the assignment in the example with `==`. It becomes one two-character operator. Try `= =` and observe two separate operators instead. Neither sequence initializes a variable.
+
+## Parse a sketch
+
+Call `parse(source, options)` from `runtime/language/parser.mjs`. It invokes the lexer once. Success returns a Program in `ast` and an empty `diagnostics` array. Failure returns a null tree and the first lexical or syntax issue. Every node uses the same offsets and line conventions as tokens. Spans include punctuation consumed by that node.
+
+For `int light = analogRead(A0);`, the syntax tree describes a variable whose initial value comes from a call.
+
+```text
+Program
+└── body[0]  VariableDeclaration  int light
+    └── init  CallExpression
+        ├── callee  Identifier  analogRead
+        └── arguments[0]  Identifier  A0
+```
+
+### Node reference
+
+| Nodes | Fields and meaning |
+| --- | --- |
+| Program, BlockStatement | body is an ordered list of declarations or statements. |
+| VariableDeclaration | name, dataType, qualifiers, optional size and init. Arrays can use an ArrayInitializer with elements. |
+| FunctionDeclaration, Parameter | Both retain name, dataType and qualifiers. Functions also carry params and a BlockStatement body. |
+| IncludeDirective, DefineDirective | library for Servo.h, or name and value expression for a constant. Directives occupy a single line at file scope. No expansion occurs here. |
+| IfStatement | test, consequent and optional alternate. An else belongs to the nearest unmatched if. |
+| ForStatement | init, test, update and body. Omitted clauses are null. |
+| WhileStatement, DoWhileStatement | test and body. The node type preserves which runs first. |
+| ReturnStatement, ExpressionStatement | Optional argument for return and expression for a standalone expression. BreakStatement, ContinueStatement and EmptyStatement have no operands. |
+| Identifier, Literal | name for identifiers. Literals retain kind and raw spelling until semantic analysis. |
+| CallExpression, MemberExpression, IndexExpression | callee and arguments, object and property, or object and index. |
+| UnaryExpression, UpdateExpression, GroupExpression | operator and argument, with prefix on updates. Groups preserve the inner expression and its parentheses. |
+| BinaryExpression, AssignmentExpression | operator, left and right. Binary expressions associate left. Assignments associate right. |
+| ConditionalExpression | test, consequent and alternate. Nested ternaries associate right. |
+
+### Precedence and limits
+
+The parser uses recursive descent for declarations and statements. For binary expressions it reads the right operand at a higher minimum precedence, leaving equal-strength operators for the outer loop. Thus `8 - 2 - 3 * 4` groups as `(8 - 2) - (3 * 4)`. Try changing it to `8 - (2 - 3) * 4` and inspecting the GroupExpression.
+
+The subset accepts one named variable per declaration, fixed-size one-dimensional array syntax, typed function definitions, blocks and control flow. Use an explicit array size and a function body. Pointers, references, function-like macros and headers other than Servo.h produce diagnostics. Assignment targets, type compatibility, constant array sizes, valid jump contexts and required setup/loop definitions belong to semantic analysis.
+
+Pass lexer limits through the same options object. The parser counts up to `maxNodes` (default 20,000 including Program). `maxDepth` defaults to 128 and accepts integers from 1 through 128. The guard covers both active descent and the resulting tree height including Program. Long operator chains can exceed tree depth without deeply nested parentheses.
+
+| Syntax code | What to check |
+| --- | --- |
+| E_EXPECTED, E_NAME, E_TYPE, E_EXPRESSION | Check the indicated delimiter, name, type or operand. A missing item at EOF has a zero-width span. |
+| E_QUALIFIER, E_INDIRECTION, E_ARRAY_DIMENSION | Check repeated modifiers, pointer or reference declarations and extra array dimensions. |
+| E_DIRECTIVE, E_INCLUDE, E_MACRO | Keep directives on separate lines and use a supported header or object-like constant. |
+| E_NODE_LIMIT, E_DEPTH_LIMIT | Reduce the sketch size or split long expressions and nested statements. |
