@@ -1,0 +1,50 @@
+# Little Circuit · Arduino runtime
+
+Member 3 · Lâm · [Approved plan](docs/MASTER-PLAN.md) · [Audit log](DEVLOG.md)
+
+Milestone 0 supports **V1 comparison rules**. The interpreter, Code Lab and AVR engine are planned work. The runtime has no install-time dependencies. It consumes a sensor sample, evaluates the player's rule and returns a commanded pin state. The simulator determines what a connected device does. Minh’s frontend decides whether the project passes.
+
+## Run the tests
+
+From the repository root in PowerShell with Node 24 or newer and npm installed:
+
+```powershell
+npm.cmd --prefix runtime test
+npm.cmd --prefix runtime run coverage
+node --test runtime/*.test.mjs simulation/*.test.mjs
+```
+
+The runtime suite includes [simulation integration cases](integration.test.mjs). The coverage command measures the V1 entry point only. For the full frontend suite, install its locked dependencies if missing using the [project instructions](../docs/operations.md), then run the following from the repository root.
+
+```powershell
+node --test --test-isolation=none frontend/tests/*.test.mjs runtime/*.test.mjs simulation/*.test.mjs
+```
+
+## Use the three V1 functions
+
+```js
+import { validateProgram, previewWrite, runStep } from './runtime/index.mjs'
+
+const sketch = { pin: 'A0', op: '>', limit: 600 }
+const program = { ...sketch, outputPin: 'D9' }
+
+validateProgram(program) // { valid: true, errors: [] }
+previewWrite(sketch, 600, 'D9') // { D9: false }
+runStep(program, { reading: 601, fault: null })
+// { writes: { D9: true }, serial: 'A0 601 D9 HIGH', fault: null }
+```
+
+Pass the complete program to validation before applying a draft. Use `errors[].field` and `errors[].message` for feedback. Keep the last applied settings if validation fails. The project provides the output. Canonical `inputPin` and `threshold` take precedence over editor aliases `pin` and `limit` when present.
+
+All three functions accept an optional final board argument. Omit it for Uno R3, pass `'uno-r3'` or supply a profile with analog and digital pin lists, supported operators, and integer reading bounds. The simulator separately requires a profile object.
+
+| Condition | Observable behavior |
+| --- | --- |
+| Invalid draft | Preview returns an empty write map. Validate separately for details. |
+| Invalid board or output | Execution returns INVALID_PROGRAM and no pin write. |
+| Other invalid program with valid output | Execution returns INVALID_PROGRAM and drives the known output LOW. |
+| Missing, nonnumeric, nonfinite or out-of-range reading | Valid output stays LOW. Execution preserves a supplied fault or defaults to PIN_MISMATCH. |
+| Reading of zero | Compared normally. Zero is a valid measurement on the Uno. |
+| Valid but incorrect rule | Runs as written. Equality is false for both strict comparisons. |
+
+**Try it.** Change `>` to `<` and compare readings 0, 600 and 601. Then pass `null` as the reading. At zero the inverted rule commands HIGH. With no signal it commands LOW. Checking the sample before comparison prevents JavaScript from converting a missing value into zero.
