@@ -50,7 +50,7 @@ class BackendTests(unittest.TestCase):
             1,
             {
                 "collection": {"earned": False},
-                "attempt": {"completed": False, "wirePin": "A0"},
+                "attempt": {"completed": False, "links": [["A0", "j9"]]},
             },
         )
         self.store.save_progress(
@@ -64,7 +64,7 @@ class BackendTests(unittest.TestCase):
         )
         nl = self.store.get_progress("sess-1", "night-light", 1)
         pa = self.store.get_progress("sess-1", "plant-alert", 1)
-        self.assertEqual(nl["state"]["attempt"]["wirePin"], "A0")
+        self.assertEqual(nl["state"]["attempt"]["links"], [["A0", "j9"]])
         self.assertFalse(nl["state"]["collection"]["earned"])
         self.assertTrue(pa["state"]["collection"]["earned"])
 

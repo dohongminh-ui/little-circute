@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from pathlib import Path
 from typing import Any, Callable
 
@@ -14,7 +15,10 @@ class ProgressStore:
     """Persists collection awards separately from editable attempts per (session, project, version)."""
 
     def __init__(self, db_path: str | Path = ":memory:") -> None:
-        self._conn = sqlite3.connect(str(db_path), check_same_thread=False)
+        # isolation_level=None: transactions are opened explicitly with BEGIN IMMEDIATE.
+        self._conn = sqlite3.connect(str(db_path), check_same_thread=False, isolation_level=None)
+        # One connection is shared by FastAPI's worker threads.
+        self._lock = threading.RLock()
         self._conn.row_factory = sqlite3.Row
         with self._conn:
             self._conn.execute(
@@ -35,6 +39,10 @@ class ProgressStore:
         self._conn.close()
 
     def get_progress(self, session_id: str, project_id: str, version: int) -> dict[str, Any]:
+        with self._lock:
+            return self._read(session_id, project_id, version)
+
+    def _read(self, session_id: str, project_id: str, version: int) -> dict[str, Any]:
         row = self._conn.execute(
             """
             SELECT earned, revision, attempt_json
@@ -72,56 +80,64 @@ class ProgressStore:
         incoming_earned = bool((state.get("collection") or {}).get("earned", False))
         incoming_attempt = state.get("attempt")
 
-        with self._conn:
-            row = self._conn.execute(
-                """
-                SELECT earned, revision, attempt_json
-                FROM progress
-                WHERE session_id = ? AND project_id = ? AND version = ?
-                """,
-                (session_id, project_id, int(version)),
-            ).fetchone()
+        with self._lock:
+            # Takes the write lock before reading, so no other writer can slip in.
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = self._conn.execute(
+                    """
+                    SELECT earned, revision, attempt_json
+                    FROM progress
+                    WHERE session_id = ? AND project_id = ? AND version = ?
+                    """,
+                    (session_id, project_id, int(version)),
+                ).fetchone()
 
-            existing_earned = bool(row["earned"]) if row else False
-            existing_rev = int(row["revision"]) if row else 0
-            merged_earned = existing_earned or incoming_earned
+                existing_earned = bool(row["earned"]) if row else False
+                existing_rev = int(row["revision"]) if row else 0
+                merged_earned = existing_earned or incoming_earned
 
-            # Reject stale attempt writes while still preserving monotonic earned flag.
-            if revision is not None and revision < existing_rev:
-                if merged_earned != existing_earned:
-                    self._conn.execute(
-                        """
-                        UPDATE progress SET earned = ?
-                        WHERE session_id = ? AND project_id = ? AND version = ?
-                        """,
-                        (1, session_id, project_id, int(version)),
-                    )
-                return {
-                    "stale": True,
-                    **self.get_progress(session_id, project_id, version),
-                }
+                # Reject stale attempt writes while still preserving monotonic earned flag.
+                if revision is not None and revision < existing_rev:
+                    if merged_earned != existing_earned:
+                        self._conn.execute(
+                            """
+                            UPDATE progress SET earned = ?
+                            WHERE session_id = ? AND project_id = ? AND version = ?
+                            """,
+                            (1, session_id, project_id, int(version)),
+                        )
+                    self._conn.execute("COMMIT")
+                    return {
+                        "stale": True,
+                        **self.get_progress(session_id, project_id, version),
+                    }
 
-            next_rev = (revision if revision is not None else existing_rev + 1)
-            if next_rev <= existing_rev:
-                next_rev = existing_rev + 1
+                next_rev = (revision if revision is not None else existing_rev + 1)
+                if next_rev <= existing_rev:
+                    next_rev = existing_rev + 1
 
-            attempt_blob = json.dumps(incoming_attempt) if incoming_attempt is not None else None
-            self._conn.execute(
-                """
-                INSERT INTO progress (session_id, project_id, version, earned, revision, attempt_json)
-                VALUES (?, ?, ?, ?, ?, ?)
-                ON CONFLICT(session_id, project_id, version) DO UPDATE SET
-                    earned = MAX(progress.earned, excluded.earned),
-                    revision = excluded.revision,
-                    attempt_json = excluded.attempt_json
-                """,
-                (session_id, project_id, int(version), int(merged_earned), next_rev, attempt_blob),
-            )
+                attempt_blob = json.dumps(incoming_attempt) if incoming_attempt is not None else None
+                self._conn.execute(
+                    """
+                    INSERT INTO progress (session_id, project_id, version, earned, revision, attempt_json)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(session_id, project_id, version) DO UPDATE SET
+                        earned = MAX(progress.earned, excluded.earned),
+                        revision = excluded.revision,
+                        attempt_json = excluded.attempt_json
+                    """,
+                    (session_id, project_id, int(version), int(merged_earned), next_rev, attempt_blob),
+                )
+                self._conn.execute("COMMIT")
+            except BaseException:
+                self._conn.execute("ROLLBACK")
+                raise
 
-        return {
-            "stale": False,
-            **self.get_progress(session_id, project_id, version),
-        }
+            return {
+                "stale": False,
+                **self.get_progress(session_id, project_id, version),
+            }
 
 
 class HintService:

@@ -20,6 +20,10 @@
       "WRONG_RULE": [
         "Watch the serial reading as you dim the room — does it rise or fall in the dark?",
         "The light reading rises in the dark. Try changing < to > with a threshold between 511 and 852."
+      ],
+      "INVALID_PROGRAM": [
+        "Does the Serial monitor report that the sketch is invalid?",
+        "Check that the input pin comes from the list and the threshold is a whole number from 0 to 1023."
       ]
     }
   },
@@ -40,6 +44,10 @@
       "WRONG_RULE": [
         "Does dry soil give a higher or lower moisture reading?",
         "Dry soil reads lower. Use a less-than rule with a threshold around 300 so 200 turns the alert on and 300/500 stay off."
+      ],
+      "INVALID_PROGRAM": [
+        "Does the Serial monitor report that the sketch is invalid?",
+        "Check that the input pin comes from the list and the threshold is a whole number from 0 to 1023."
       ]
     }
   },
@@ -60,6 +68,10 @@
       "WRONG_RULE": [
         "Does a closer hand give a smaller or larger centimetre reading?",
         "A closer hand gives a smaller number. Change > to < 20 cm so the lid opens when your hand is near."
+      ],
+      "INVALID_PROGRAM": [
+        "Does the Serial monitor report that the sketch is invalid?",
+        "Check that the input pin comes from the list and the threshold is a whole number from 0 to 1023."
       ]
     }
   },
