@@ -1,5 +1,17 @@
 # Runtime development log
 
+## Milestone 4 · Resumable interpreter
+
+**Owner** Lâm, Member 3 · **Starting revision** `ccc8ea8` on `Lam`
+
+The public runtime entry now exports createRuntime alongside the V1 functions. The [interpreter](execution/interpreter.mjs) drives a stack of generators, preserving nested expressions, function frames, arrays and static variables across slices. The [API guide](docs/RUNTIME-API.md) documents stepping, source inspection, storage accounting, local math helpers and the request/reply boundary for Milestone 5.
+
+Review found that pause could be lost when a sensor replied, map could hide intermediate overflow and an empty busy loop could warn without a location. All three cases have regression tests. Ternary expressions now use the common numeric type determined during analysis. Character and string literals share an escape decoder.
+
+On Node v26.13.1 the [19 interpreter tests](tests/interpreter.test.mjs), 84 runtime tests and 176 combined JavaScript tests passed. Counts overlap. Execution modules reached 100% line and function coverage. A separate check ran the same recursive array sketch for ten iterations at each budget from 1 through 100. All final snapshots matched. The existing frontend module-type warning remains.
+
+Codex assisted with design, implementation, tests, review and documentation. No dependencies or frontend edits. The [counter demo](examples/counter.mjs) runs without hardware. Virtual time, sensor sampling, physical output resolution, serial buffering and browser worker integration remain separate work.
+
 ## Milestone 3 · Semantic analysis
 
 **Owner** Lâm, Member 3 · **Starting revision** `adb9437` on `Lam`

@@ -2,7 +2,17 @@
 
 Member 3 · Lâm · [Approved plan](docs/MASTER-PLAN.md) · [Audit log](DEVLOG.md)
 
-The runtime supports **V1 comparison rules** and a standalone **Arduino subset analyzer**. It has no install-time dependencies. V1 consumes a sensor sample, evaluates the player's rule and returns a commanded pin state. The simulator determines what a connected device does. Minh’s frontend decides whether the project passes.
+The runtime supports **V1 comparison rules** and a standalone **Arduino subset interpreter**. It has no install-time dependencies. V1 consumes a sensor sample, evaluates the player's rule and returns a commanded pin state. The simulator determines what a connected device does. Minh’s frontend decides whether the project passes.
+
+## Run the interpreter
+
+From the repository root, run the [counter demo](examples/counter.mjs) to see setup initialize the counter at 10 and loop advance it to 11, 12 and 13.
+
+```powershell
+node runtime/examples/counter.mjs
+```
+
+The [runtime API guide](docs/RUNTIME-API.md) explains stepping, variable inspection, execution limits and how to answer board requests. The current interpreter runs under explicit host control. Hardware and timing calls suspend until answered.
 
 ## Check a complete sketch
 
@@ -30,7 +40,7 @@ Run this from the same directory to see how the parser groups those tokens.
 node --input-type=module -e "import { parse } from './runtime/language/parser.mjs'; console.dir(parse('int light = analogRead(A0);'), { depth: null })"
 ```
 
-See the [language guide](docs/LANGUAGE-SPEC.md) for source spans, syntax trees and semantic diagnostics. The analyzer inspects source without executing it. The interpreter, Code Lab and AVR engine remain planned work.
+See the [language guide](docs/LANGUAGE-SPEC.md) for source spans, syntax trees and semantic diagnostics. The analyzer inspects source without executing it. Virtual hardware, scheduling, Code Lab and the AVR engine remain planned work.
 
 ## Run the tests
 
@@ -42,7 +52,7 @@ npm.cmd --prefix runtime run coverage
 node --test runtime/*.test.mjs simulation/*.test.mjs
 ```
 
-The runtime suite includes [simulation integration cases](integration.test.mjs), [lexer tests](tests/lexer.test.mjs) and [parser tests](tests/parser.test.mjs). The coverage command measures the V1 entry point and language modules. For the full frontend suite, install its locked dependencies if missing using the [project instructions](../docs/operations.md), then run the following from the repository root.
+The runtime suite includes [simulation integration cases](integration.test.mjs), [lexer tests](tests/lexer.test.mjs), [parser tests](tests/parser.test.mjs) and [interpreter tests](tests/interpreter.test.mjs). Coverage measures the V1 entry point, language and execution modules. For the full frontend suite, install its locked dependencies if missing using the [project instructions](../docs/operations.md), then run the following from the repository root.
 
 ```powershell
 node --test --test-isolation=none frontend/tests/*.test.mjs runtime/*.test.mjs runtime/tests/*.test.mjs simulation/*.test.mjs

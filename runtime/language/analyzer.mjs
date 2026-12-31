@@ -327,6 +327,8 @@ class Analyzer {
         const yes = this.branch(node.consequent, constant === 0)
         const no = this.branch(node.alternate, Boolean(constant))
         const dataType = promote(yes, no)
+        // Execution visits only one arm, so retain the promotion computed from both.
+        node.resultType = dataType
         const chosen = constant === undefined ? undefined : constant ? yes : no
         return { dataType, constant: convert(dataType, chosen?.constant, node) }
       }
@@ -362,7 +364,7 @@ function isFunction(binding) {
 }
 
 /**
- * Validate one complete Uno sketch. Return the original syntax tree only on success.
+ * Validate one complete Uno sketch. Return the analyzed syntax tree only on success.
  * Warnings do not block execution. The first error stops analysis.
  * @param {string} source
  * @param {{maxSourceBytes?:number, maxTokens?:number, maxDepth?:number, maxNodes?:number, maxArrayLength?:number}} [options]

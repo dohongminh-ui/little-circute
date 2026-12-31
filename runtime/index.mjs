@@ -1,5 +1,7 @@
 import { FAULTS, UNO_R3, isValidInputPin, isValidOutputPin } from '../shared/contracts.mjs'
 
+export { createRuntime } from './execution/runtime.mjs'
+
 /**
  * @typedef {{analog: string[], digital: string[], ops: string[], readingMin: number, readingMax: number}} Board
  * @typedef {{pin?: string, inputPin?: string, outputPin?: string, op: string, threshold?: number, limit?: number}} Sketch

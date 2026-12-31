@@ -29,14 +29,18 @@ export function convert(type, value, node) {
   return n
 }
 
+/** Decode escapes already validated by the lexer for a string or character. */
+export function decodeQuoted(raw) {
+  const escapes = { n: '\n', r: '\r', t: '\t', a: '\x07', b: '\b', v: '\v', f: '\f', 0: '\0' }
+  return raw.slice(1, -1).replace(/\\(.)/g, (_, ch) => escapes[ch] ?? ch)
+}
+
 /** Resolve raw literal spelling without evaluating JavaScript source. */
 export function literal(node) {
   if (node.kind === 'STRING') return { dataType: 'string' }
   if (node.kind === 'BOOLEAN') return { dataType: 'bool', constant: Number(node.raw === 'true') }
   if (node.kind === 'CHAR') {
-    const text = node.raw.slice(1, -1)
-    const escapes = { n: 10, r: 13, t: 9, b: 8, a: 7, v: 11, f: 12, 0: 0 }
-    const value = text[0] === '\\' ? escapes[text[1]] ?? text.charCodeAt(1) : text.charCodeAt(0)
+    const value = decodeQuoted(node.raw).charCodeAt(0)
     if (value > 255) throw new SemanticError(node, 'E_LITERAL_RANGE', 'Use a single-byte character.')
     return { dataType: 'char', constant: value > 127 ? value - 256 : value }
   }
