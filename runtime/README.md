@@ -2,7 +2,13 @@
 
 Member 3 · Lâm · [Approved plan](docs/MASTER-PLAN.md) · [Audit log](DEVLOG.md)
 
-The runtime supports **V1 comparison rules** and a standalone **Arduino subset interpreter**. It has no install-time dependencies. V1 consumes a sensor sample, evaluates the player's rule and returns a commanded pin state. The simulator determines what a connected device does. Minh’s frontend decides whether the project passes.
+The runtime supports **V1 comparison rules** and a standalone **Arduino subset interpreter**. The core has no external dependencies. V1 consumes a sensor sample, evaluates the player's rule and returns a commanded pin state. The simulator determines what a connected device does. Minh’s frontend decides whether the project passes.
+
+## Open Code Lab 1.0
+
+Open [playground/dist/index.html](playground/dist/index.html) directly in a desktop browser. The single file contains the editor, interpreter, worker, fonts, drawing and license notices. It works offline without installation. Press **Run**, change Light from 854 to 600, then check the LED and Serial Monitor.
+
+See the [Code Lab guide](docs/CODE-LAB.md) for the demo, project files, build commands and offline browser tests. Only rebuilding and testing the UI need development dependencies.
 
 ## Run the interpreter
 
@@ -56,7 +62,7 @@ Run this from the same directory to see how the parser groups those tokens.
 node --input-type=module -e "import { parse } from './runtime/language/parser.mjs'; console.dir(parse('int light = analogRead(A0);'), { depth: null })"
 ```
 
-See the [language guide](docs/LANGUAGE-SPEC.md) for source spans, syntax trees and semantic diagnostics. The analyzer inspects source without executing it. Code Lab and the AVR engine remain planned work.
+See the [language guide](docs/LANGUAGE-SPEC.md) for source spans, syntax trees and semantic diagnostics. The analyzer inspects source without executing it. The optional AVR engine remains planned work.
 
 ## Run the tests
 

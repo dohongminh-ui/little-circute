@@ -112,7 +112,7 @@ export function schedule(driver, options, runUntil, budget) {
     return bytes
   }
 
-  function tick(delta, step = null) {
+  function tick(delta, step = null, advanceDelay = false) {
     if (!Number.isSafeInteger(target + delta) || !Number.isSafeInteger(delta) || delta < 0) {
       throw new RangeError('Advance time by a nonnegative safe integer number of milliseconds.')
     }
@@ -140,9 +140,9 @@ export function schedule(driver, options, runUntil, budget) {
       if (wake !== null || board.fault || left === 0) {
         if (wake !== null || board.fault) busyWork = 0
         const next = Math.min(queue[0]?.timestamp ?? Infinity, wake ?? (board.fault ? Infinity : now + 1))
-        // A deliberate step can cross the scheduler's one-ms quantum, never a sketch delay.
-        if (step && !current.request) target = Math.max(target, next)
-        if (next > target || (step && current.request)) {
+        const blocked = current.request && !(advanceDelay && wake !== null)
+        if (step && !blocked) target = Math.max(target, next)
+        if (next > target || (step && blocked)) {
           if (!step && target > now) left = QUANTUM
           if (!step) now = target
           reason = board.fault ? 'input' : current.request ? 'delay' : 'clock'
@@ -184,16 +184,17 @@ export function schedule(driver, options, runUntil, budget) {
       if (result.success) reset()
       return result
     },
-    start() {
+    start({ paused: startPaused = false } = {}) {
       if (current.status === 'stopped') reset()
       if (current.status !== 'ready') return snapshot()
       started = true
       current = driver.start()
+      paused = startPaused
       return tick(0)
     },
     tick: delta => tick(delta),
     runSlice: () => tick(0),
-    step: () => tick(0, 'statement'),
+    step: ({ advanceDelay = false } = {}) => tick(0, 'statement', advanceDelay),
     stepLoop: () => tick(0, 'loop'),
     getCurrentLocation: driver.getCurrentLocation,
     pause() {

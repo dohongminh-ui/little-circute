@@ -1,5 +1,17 @@
 # Runtime development log
 
+## Milestone 7 · Code Lab 1.0
+
+**Owner** Lâm, Member 3 · **Starting revision** `6624483` on `Lam`
+
+[Open the offline build](playground/dist/index.html) or follow the [demo and build guide](docs/CODE-LAB.md). CodeMirror 6 edits sketches with inline diagnostics. A bundled worker runs the educational interpreter with a synchronous fallback. The scheduler accepts an optional paused start and opt-in delay stepping. Existing callers retain their defaults. The simulated bench displays commanded levels and requested angles.
+
+Review found that oversize exports could fail to reopen, sensor pins could overlap outputs and switching sketches could retain the earlier serial display. Tests cover all three fixes. Responsive checks also caught a collapsed console when hiding the bench. All nine offline browser tests passed in Chrome and Edge on the same Windows machine. Tests exercised local file URLs, phone dimensions, keyboard use with reduced motion, blocked storage, worker fallback and file round trips. Layout checks covered widths from 320 through 1440 pixels. A second physical device, hardware and other browser engines remain unverified.
+
+Node v26.13.1 passed 121 runtime tests and 213 combined JavaScript tests including the runtime suite. Core line coverage was 99.70%. Browser tests are separate from the coverage count. The existing frontend module-type warning remains.
+
+Lâm approved the design and scope. Codex assisted with the original bench illustration, implementation, review, testing and documentation. CodeMirror, Lezer, related packages and fonts are credited with bundled licenses under Help. esbuild and Playwright are development tools. All new dependencies and files stay under runtime. The live game, team simulator, shared contracts and backend remain unchanged.
+
 ## Milestone 6 · Simulation adapters and scenario replay
 
 **Owner** Lâm, Member 3 · **Starting revision** `1f19a7b` on `Lam`

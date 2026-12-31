@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Little Circuit — Code Lab</title>
+<style>/* styles */</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 40 40" width="36" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9h10l10 22h8M6 31h9l10-22h9"/><circle cx="6" cy="9" r="3"/><circle cx="34" cy="9" r="3"/><circle cx="6" cy="31" r="3"/><circle cx="34" cy="31" r="3"/></g></svg>Little Circuit</div>
+  <span class="tag">Code Lab</span>
+  <span class="spacer"></span>
+  <span id="saved"></span>
+  <button id="import" data-icon="open" aria-label="Import sketch"></button>
+  <input type="file" id="file" accept=".ino,.lclab" hidden>
+  <button id="export" data-icon="download" aria-label="Export sketch"></button>
+  <button id="help" data-icon="help" aria-label="Help and licenses"></button>
+</header>
+<nav aria-label="Sketch controls">
+  <button id="verify" data-icon="check">Verify</button>
+  <button id="run" data-icon="play">Run</button>
+  <button id="pause" data-icon="pause" disabled>Pause</button>
+  <button id="step" data-icon="step">Step</button>
+  <button id="reset" data-icon="reset">Reset</button>
+  <button id="stop" data-icon="stop" disabled>Stop</button>
+  <span class="spacer"></span>
+  <select id="speed" aria-label="Simulation speed"></select>
+  <span id="status" role="status">Ready</span><output id="time">0 ms</output>
+</nav>
+<div id="mobile"><button data-view="code">Editor</button><button data-view="bench">Bench</button><button data-view="console">Console</button></div>
+<main>
+  <section id="code" aria-label="Sketch editor">
+    <div class="bar"><span class="filename" data-icon="code"><select id="example" aria-label="Sketch"></select></span>
+      <span class="spacer"></span><button id="smaller" aria-label="Smaller font">A−</button><button id="larger" aria-label="Larger font">A+</button>
+      <button id="toggleBench" data-icon="panel" aria-label="Toggle bench"></button>
+    </div>
+    <div id="editor"></div>
+    <div class="info"><span id="message" role="status">Ready to run</span><span class="spacer"></span><span id="cursor"></span></div>
+  </section>
+  <section id="console" aria-label="Console">
+    <div class="bar tabs">
+      <button data-tab="serial" data-icon="terminal">Serial Monitor</button>
+      <button data-tab="variables">Variables</button><button data-tab="pins">Pins</button>
+      <button data-tab="issues">Problems</button>
+      <span class="spacer"></span>
+      <button id="clear" data-icon="trash" aria-label="Clear serial output"></button>
+      <button id="fold" data-icon="down" aria-label="Toggle console"></button>
+    </div>
+    <div class="pane" id="serial"></div><div class="pane" id="variables" hidden></div>
+    <div class="pane" id="pins" hidden></div><div class="pane" id="issues" hidden></div>
+  </section>
+  <aside id="bench">
+    <div class="bar"><strong data-icon="chip">Virtual bench</strong><span class="spacer"></span><span class="boardname">UNO R3</span></div>
+    <div id="scene"></div>
+    <div class="instruments">
+      <div class="caption">Sensors</div>
+      <div class="instrument">
+        <div class="row"><span data-icon="sun"></span><select id="channel" aria-label="Sensor"></select><span class="spacer"></span><output id="reading"></output></div>
+        <input type="range" aria-label="Sensor value" id="sensor">
+        <div class="scale"><span id="min"></span><span id="max"></span></div>
+      </div>
+      <div class="caption">Outputs</div>
+      <div class="instrument">
+        <div class="row"><span data-icon="bulb"></span><b>LED</b><select id="ledPin" aria-label="LED pin"></select><span class="spacer"></span><output id="lamp"></output></div>
+        <div class="meter"><div></div></div>
+        <div class="row servo"><span data-icon="gauge"></span><b>Servo</b><select id="servoPin" aria-label="Servo pin"></select><span class="spacer"></span><output id="angle"></output></div>
+      </div>
+      <div id="notice" role="status"></div>
+    </div>
+  </aside>
+</main>
+<dialog id="guide"><form method="dialog"><button>Close</button></form><h2>Little Circuit · Code Lab</h2>
+<p>Run uploads your sketch to a virtual Uno. Verify checks the draft without replacing the current program. Pause freezes time. Step completes a statement, including its delay. Reset clears the board. Stop ends execution.</p>
+<p>Use Ctrl / Cmd + F to find or replace, Ctrl + Space for completions and Escape then Tab to leave the editor. Select a sketch name for examples. Export a copy before clearing browser data.</p>
+<p>The drawing is a simplified fixture. Choose a channel and drag its slider to change the reading. LED brightness follows digital or PWM commands. Servo shows the requested angle. Distance uses D7 and D8. Pin assignments and readings are independent of the live game.</p>
+<p id="engine"></p><details><summary>Local dependencies and licenses</summary><pre><!-- licenses --></pre></details></dialog>
+<dialog id="download"><form method="dialog"><h2>Export sketch</h2><button value="ino">Arduino .ino</button> <button value="lclab">Project .lclab</button> <button value="cancel">Cancel</button></form></dialog>
+<script>/* app */</script>
+</body></html>

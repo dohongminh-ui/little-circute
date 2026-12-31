@@ -23,6 +23,8 @@ The board answers interpreter requests automatically. Use `getCapabilities()` to
 
 ### Scheduling and inspection
 
+For an interactive debugger, `start({ paused: true })` prepares the scheduled runtime before the first statement. Use `step({ advanceDelay: true })` to cross a pending sketch delay and stop at the completed statement. The scheduler processes intervening sensor and power events. Missing inputs still suspend execution. The manual host API and scheduled defaults are unchanged.
+
 - `start()` runs the first slice at time zero. `tick(ms)` adds nonnegative whole milliseconds to the requested target. Consume transitions and serial after every call. When reason is budget, yield to the host and continue with `tick(0)` or `runSlice()`, even if remainingMs is zero. A slice can end in an expression or before serving a request.
 - `getTime()` returns the scenario timestamp. The scheduler visits inputs before wakes at the same instant. It allows 256 interpreter operations per virtual millisecond and spaces loop starts at least one millisecond apart. Delays jump to a deadline when possible. These educational timing choices make replay deterministic. CPU cycles and transmission speeds are outside this model.
 - `pause()` freezes the clock. Resume and tick to proceed. Explicit `step()` and `stepLoop()` pause after one statement or loop, subject to the slice budget. They can cross the automatic scheduling interval. Resume and advance time to cross a sketch delay. A failed read needs a corrected sample. `setActive(false)` suspends a project independently of pause. The host should reactivate with true and discard elapsed wall time.
