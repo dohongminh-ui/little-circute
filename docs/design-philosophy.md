@@ -6,11 +6,32 @@
 
 Imagine a player turning a tiny brass screw. The meter climbs. They stop a little short of the nominal voltage, inside the marked working band. They connect the lamp, cover the sensor with a hand, and a pool of light spreads across the mat. They lift their hand. The lamp goes out. **That is the finish line.** The stamp can wait.
 
+## Show what is on the bench at this stage
+
+**The shelf shows the promise. The breadboard shows the parts. Assembly is where the player turns one into the other.** Before modeling a scene, ask what someone would actually have in their hands at this point. If they have not attached the lid yet, the servo cannot lift it.
+
+| Project | Prototype on the mat | Test after assembly |
+| --- | --- | --- |
+| Night Light | Light sensor, resistor and LED | Cover the sensor window. Does the lamp light, then go out when uncovered? |
+| Plant Alert | Bare fork, analog breakout and indicator LED. No miniature planter. | Hold soil conditions steady. Lift the fork, then reseat it. Can the player explain the changed reading? |
+| Smart Bin | Ultrasonic module and loose micro servo. Plug in the leads, not the motor housing. | Sweep the horn, attach the rod, then check lid travel. Unhook the rod and repeat. |
+| Desk Fan | Temperature probe, switching circuit, protection diode and motor | Warm the sensor, then cool it slowly. Check both switching temperatures. |
+| Door Chime | Magnet, reed switch and sounder | Open and close the door. Compare armed and muted operation. |
+
+These are design targets for five projects, not a claim that every kit has a full breadboard simulation. Keep the chosen signal pin, polarity and sketch consistent when the hardware moves into its enclosure.
+
+### Wire the object, not the task list
+
+- **Current assembly controls:** On the main assembly bench, frame the active pins, let the player zoom up to 4.5× and provide Fit to recover the view. Drag a lead between pins or tap both ends. Keep the terminal strip as an accessible alternative. The same action must work without clicking a task-list row.
+- **Current limit:** The assembly bench matches supported endpoints and draws a prepared cable route. Choosing two ends is not the same as simulating arbitrary connections or bending cable by hand.
+- **Next interaction target:** Let the player leave one end loose, route slack around a hinge, and reconnect just that end. Save the endpoints and route. Do not require hand-routing when clearance makes no difference.
+- **Diagnostic target:** Put the cause beside the symptom. Compare soil conditions with the probe reading, and compare the servo command with shaft travel and lid motion. Report a moving shaft differently from one held at a stop. Never present an inferred lid angle as a measurement.
+
 ## What happens when I press Play?
 
 Keep the numbered shelf ticket. Show the finished object doing its job, then offer two promises on that ticket:
 
-- **Build IRL — “Build it from the power plug up.”** Open on a bare mat, an open parts tray and the brief: *Make a lamp that switches itself on after dark.* Put the source and the lamp base within reach. No introductory slide deck.
+- **From scratch — “Build it from the power plug up.”** Open on a bare mat, an open parts tray and the brief: *Make a lamp that switches itself on after dark.* Put the source and the lamp base within reach. No introductory slide deck.
 - **Quick repair — “Find out why it stays dark.”** Start with an assembled object and one accessible symptom. Open only what needs service. Never make a returning player rebuild the whole lamp to change a lead.
 
 Resume the chosen mode, view, loose ends, installed parts, calibration and sketch. Restore an interrupted live test with power off and say so. Offer guidance at any point without resetting progress or changing the physics.
@@ -25,7 +46,9 @@ Keep the oak, felt, enamel, brass tools, paper ticket and recessed LCD. The work
 
 Art acceptance test: hide the UI. Can someone match the digital module to its reference photo, find the input end and tell which way the connector faces? If not, fix the model before adding another label.
 
-## First build · Regulated Night Light
+## Optional design study · Regulated Night Light
+
+This is a deeper power lesson, not a mandatory startup procedure. Keep working defaults for ordinary builds. Put adjustment on the bench, not in a calibration dialog.
 
 Use one source-to-load path the player can trace with a fingertip. The following ratings belong to the fictional kit. Validate the chosen parts against their own documentation before making a real-world build guide.
 
@@ -83,13 +106,16 @@ Route slack away from the lid, check that the sensor faces its window, fasten th
 
 No smoke animation as punishment. No automatic repair behind a congratulatory message.
 
-## Where to start building
+## Next implementation priorities
 
-1. **First prototype:** replace the preselected lead action in [Assembly Bench](../frontend/assembly/bench.js) for the lamp’s supply only. Add named physical terminals and a trimmer to [the product model](../frontend/assembly/products.js). Reuse the existing meter treatment, driver and precision picker. Keep other projects playable.
-2. **Make the model authoritative:** store actual endpoint pairs, switch state, trim setting and probe contacts. Derive connectivity, protection, readings and test results from them. Share fault rules with the circuit bench; do not treat a completed wire ID as proof of continuity. Preserve the [project’s pin and test choices](../projects/night-light/project.mjs). Label simulated measurements separately from sample predictions.
-3. **Expand only after playtesting:** Plant Alert gets dry/wet probe calibration and a cable gland. Smart Bin gets a supply check under servo demand, an uncoupled sweep and linkage clearance before closing. Each product earns a different adjustment. Do not repeat the voltage lesson where it has no purpose.
+1. **Test direct manipulation first.** On desktop and phone, hide the terminal strip, zoom to adjacent pins, rotate the object and connect a lead. Check that labels track the hardware and never cover the next contact.
+2. **Make connectivity authoritative.** Derive readings from actual endpoint pairs instead of completed wire IDs. Preserve alternate valid solutions and keep mistakes locally reversible.
+3. **Add physical detail where it changes a decision.** Prototype one cable crossing a moving lid before building a general routing system. A successful fix must clear the hinge without changing the sketch.
 
 ### Beginner playtest · release questions
+
+- Before mounting anything, can the player identify the loose servo and fork without labels? Can they predict which part will move or produce a reading?
+- Can they diagnose a disconnected rod and a shallow probe without changing correct code?
 
 - Can a new player get a stable reading and explain why the lamp is still dark before attaching the load?
 - On touch and mouse, can they deliberately choose either adjacent pin, recover a loose end and undo without losing the view? Record unintended drops separately from electrical mistakes.

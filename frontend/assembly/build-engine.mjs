@@ -5,6 +5,8 @@ export function createBuildState(savedHistory) {
   const saved = Array.isArray(savedHistory) ? {placed: savedHistory} : savedHistory ?? {}
   return {
     ...(Number.isInteger(saved.trim)&&saved.trim>=450&&saved.trim<=550?{trim:saved.trim}:{}),
+    ...(Number.isInteger(saved.depth)&&saved.depth>=0&&saved.depth<=100?{depth:saved.depth}:{}),
+    ...(Number.isInteger(saved.travel)&&saved.travel>=20&&saved.travel<=80?{travel:saved.travel}:{}),
     placed: [...list(saved.placed)],
     screws: {...saved.screws},
     wires: {...saved.wires},

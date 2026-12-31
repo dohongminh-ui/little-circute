@@ -1,3 +1,4 @@
+import {probe,shaft} from './instrument.mjs'
 import {mountTerminals} from './terminal-pick.js'
 import {createPlayback} from './playback.mjs'
 import * as T from 'three'
@@ -180,16 +181,90 @@ export function createAssembly(tools){
     guideArrow.visible=true
   }
 
+  // Project physical sockets into the same viewport as the assembly camera.
+  const glass=document.createElement('div'),opticsBar=document.createElement('div')
+  glass.id='socketGlass';opticsBar.id='optics';panel.append(glass,opticsBar)
+  opticsBar.innerHTML='<button aria-label="Zoom out">−</button><button>Fit</button><button aria-label="Zoom in">+</button>'
+  let cable=null,focusKey='',offsetX=0,offsetY=0
+  const clamp=T.MathUtils.clamp
+  function lens(f,x=0,y=0){
+    const next=clamp(zoom*f,.65,4.5),ratio=next/zoom
+    offsetX=x+(offsetX-x)*ratio;offsetY=y+(offsetY-y)*ratio;zoom=next;draw()
+  }
+  opticsBar.children[0].onclick=()=>lens(.8)
+  opticsBar.children[1].onclick=()=>{zoom=1;offsetX=offsetY=0;draw()}
+  opticsBar.children[2].onclick=()=>lens(1.25)
+  const lead=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  lead.innerHTML='<path fill="none" stroke="#2c2118" stroke-width="8"/><path fill="none" stroke="#ffad40" stroke-width="5"/>'
+  const routes=lead.cloneNode(false);glass.append(routes,lead)
+  function drop(){cable=null;for(const p of lead.children)p.removeAttribute('d')}
+  function socketsAt(task,w,h,cx,cy){
+    const live=task?.kind==='wire',key=live?String(task.partIndex):''
+    if(key!==focusKey){
+      drop();focusKey=key
+      if(live){
+        const points=task.part.wires.flatMap(a=>[a.startPin,a.endPin]).map(n=>n.getWorldPosition(new T.Vector3()).project(camera))
+        const xs=points.map(p=>(1+p.x)*w/2-cx-offsetX),ys=points.map(p=>(1-p.y)*h/2-cy-offsetY)
+        const mid=a=>(Math.min(...a)+Math.max(...a))/2,span=a=>Math.max(...a)-Math.min(...a)
+        const f=Math.min(2.35/zoom,(w<h?.63:.41)*w/(span(xs)||1),h*(w<h?.23:.46)/(span(ys)||1))
+        offsetX=-mid(xs)*f;offsetY=-mid(ys)*f;zoom*=f
+      }else{offsetX=offsetY=0;zoom=1}
+      requestAnimationFrame(draw);return
+    }
+    const seen=new Set(),spots=[];routes.replaceChildren()
+    if(live)for(const a of task.part.wires){
+      if(build.wires[task.partIndex]?.includes(a.id))continue
+      for(const side of ['from','to']){
+        const n=side==='from'?a.startPin:a.endPin,p=n.getWorldPosition(new T.Vector3()).project(camera)
+        const x=(1+p.x)*w/2,y=(1-p.y)*h/2,k=a.id+':'+side
+        let btn=[...glass.querySelectorAll('button')].find(b=>b.dataset.key===k)
+        if(!btn){
+          btn=document.createElement('button');btn.dataset.key=k;btn.textContent=a[side];glass.append(btn)
+          btn.choose=()=>{if($('taskList').querySelector('[data-mismatch=true]'))$('taskList').querySelector('.terminal-head button')?.click();terminals.pick(a.id,side);draw()}
+          btn.onclick=e=>{if(e.detail===0)btn.choose()}
+          btn.onpointerdown=e=>{
+            if(e.button||cable)return
+            e.preventDefault();btn.setPointerCapture(e.pointerId);cable={btn,x:btn.pinX,y:btn.pinY,sx:e.clientX,sy:e.clientY}
+          }
+          btn.onpointermove=e=>{
+            if(cable?.btn!==btn)return
+            for(const path of lead.children)path.setAttribute('d',`M${cable.x} ${cable.y} Q${(cable.x+e.clientX)/2} ${Math.max(cable.y,e.clientY)+34} ${e.clientX} ${e.clientY}`)
+          }
+          btn.onpointercancel=btn.onlostpointercapture=()=>{if(cable?.btn===btn)drop()}
+          btn.onpointerup=e=>{
+            if(cable?.btn!==btn)return
+            const under=document.elementFromPoint(e.clientX,e.clientY),end=under?.socket||under?.closest('#socketGlass button')
+            const tap=Math.hypot(e.clientX-cable.sx,e.clientY-cable.sy)<9;drop()
+            if(tap)btn.choose()
+            else if(end&&end!==btn){$('taskList').querySelector('.terminal-head button')?.click();btn.choose();end.choose()}
+          }
+        }
+        seen.add(btn)
+        const left=side==='from',phone=w<h
+        const X=phone?(left?53:w-53):(left?Math.max(124,cx-w*.205):Math.min(w*.68-53,cx+w*.205))
+        const count=task.part.wires.filter(t=>!build.wires[task.partIndex]?.includes(t.id)).length
+        const Y=cy+(Math.floor(spots.length/2)-(count-1)/2)*(phone?50:59)
+        spots.push({X,Y});btn.style.left=X+'px';btn.style.top=Y+'px'
+        btn.pinX=x;btn.pinY=y
+        const line=document.createElementNS(lead.namespaceURI,'path'),dot=document.createElementNS(lead.namespaceURI,'circle')
+        line.setAttribute('d',`M${X} ${Y} L${x} ${y}`);line.setAttribute('stroke','#ffdda1');line.setAttribute('stroke-width','1.5')
+        dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.setAttribute('r',7);dot.setAttribute('fill','#ffc153');dot.setAttribute('stroke','#301d0d')
+        dot.socket=btn;dot.style.pointerEvents='all';dot.style.cursor='crosshair';dot.onpointerdown=btn.onpointerdown
+        routes.append(line,dot)
+      }
+    }
+    for(const btn of glass.querySelectorAll('button'))if(!seen.has(btn))btn.remove()
+  }
   function draw(){
     if(panel.hidden)return
     const w=innerWidth,h=innerHeight,narrow=w<h
     const expanded=narrow&&trayFolded&&!$('tray').hidden
-    scale=(narrow?Math.min(w/(expanded?4.9:5.6),h*(expanded?.59:.42)/5.7):Math.min(w*.56/6,h*.7/5.9))*zoom
+    scale=(narrow?Math.min(w/(expanded?4.9:5.6),h*(expanded?.59:.42)/5.7):Math.min(w*.56/6,h*.7/5.9))*zoom*(lesson?.actuator==='servo'?.89:1)
     const cx=w*(narrow?.5:.32),cy=h*(expanded?.395:narrow?.29:.47)
     const camDist=14.6
     camera.position.set(0,2+Math.sin(tilt)*camDist,Math.cos(tilt)*camDist)
     camera.lookAt(0,2,0)
-    Object.assign(camera,{left:-cx/scale,right:(w-cx)/scale,top:cy/scale,bottom:(cy-h)/scale,near:.1,far:65})
+    Object.assign(camera,{left:-(cx+offsetX)/scale,right:(w-cx-offsetX)/scale,top:(cy+offsetY)/scale,bottom:(cy+offsetY-h)/scale,near:.1,far:65})
     camera.updateProjectionMatrix();camera.updateMatrixWorld()
     model.root.rotation.y=angle
     model.root.updateMatrixWorld(true)
@@ -257,6 +332,7 @@ export function createAssembly(tools){
     }else wireBtn.hidden=true
 
     if(shadowDirty){R.shadowMap.needsUpdate=true;shadowDirty=false}
+    socketsAt(task,w,h,cx,cy)
     R.render(scene,camera)
     R.autoClear=false;R.clearDepth();R.render(tray,flat);R.autoClear=true
   }
@@ -342,9 +418,9 @@ export function createAssembly(tools){
   function updateResultLabel(env,n,on){
     const servo=lesson.actuator==='servo'
     const coupled=isBinCoupled()
-    const shaftDeg=Math.round(value*80)
+    const shaftDeg=shaft(value,build.travel)
     const devLabel=servo
-      ?(on?(coupled?`Cmd 80° · Shaft ${shaftDeg}° · Open`:`Cmd 80° · Shaft ${shaftDeg}° · Rod uncoupled`):`Cmd 0° · Shaft ${shaftDeg}° · Closed`)
+      ?(on?(coupled?`Cmd 80° · Shaft ${shaftDeg}° · ${shaftDeg<80?(shaftDeg===(build.travel??80)?'At stop':'Rising'):'Open'}`:`Cmd 80° · Shaft ${shaftDeg}° · Rod uncoupled`):`Cmd 0° · Shaft ${shaftDeg}° · ${!coupled?'Rod uncoupled':shaftDeg?'Closing':'Closed'}`)
       :(on?'D'+lesson.output.slice(1)+' HIGH · LED ON':'D'+lesson.output.slice(1)+' LOW · LED OFF')
     $('result').textContent=`${liveSketch.pin} · ${n}${servo?' cm':''}  /  ${devLabel}`
   }
@@ -570,7 +646,7 @@ export function createAssembly(tools){
     if(event!=='toggle'||running)trial()
   })
   function stepControl(event){
-    if(!allComplete(model.parts,build)||held||$('finishBuild').disabled)return
+    if(!allComplete(model.parts,build)||held||(model.trimTarget&&$('finishBuild').disabled))return
     cancelAnimationFrame(demoFrame)
     model.pulse(0)
     playback.send(event)
@@ -653,9 +729,27 @@ export function createAssembly(tools){
   hold.onkeyup=()=>release('key')
   hold.onblur=()=>release('key')
   window.addEventListener('blur',()=>{if(held)release(held.id);turn=null})
+  function adjustMechanism(){
+    const plant=lesson.projectId==='plant-alert'
+    if(!plant&&lesson.projectId!=='smart-bin')return
+    const val=plant?model.setProbeDepth(build.depth):model.setServoLimit(build.travel)
+    $('mechanical').value=val
+    $('adjustValue').textContent=val+(plant?'%':'°')
+    $('effectLabel').textContent=plant?(val<65?'Too shallow. Even wet soil can read dry.':'Both tines in soil. Pull the probe up to test contact.'):
+      (val<80?'The stop limits travel, not the command. Restore 80° for a full lift.':'Move the stop, then bring a hand close to compare travel.')
+    $('normalSetting').textContent=plant?'Seat probe':'Restore travel'
+    shadowDirty=true
+  }
+  function changeMechanism(reset){
+    const plant=lesson.projectId==='plant-alert'
+    build[plant?'depth':'travel']=reset?(plant?100:80):$('mechanical').valueAsNumber
+    adjustMechanism();trial();draw();tools.onProgress?.()
+  }
+  $('mechanical').oninput=()=>changeMechanism(false)
+  $('normalSetting').onclick=()=>changeMechanism(true)
   function trial(){
-    if($('finishBuild').disabled)return
-    const env=Number($('trial').value),n=lesson.reading(env)
+    if(model.trimTarget&&$('finishBuild').disabled)return
+    const env=Number($('trial').value),n=lesson.projectId==='plant-alert'?probe(lesson.reading(env),build.depth):lesson.reading(env)
     const on=previewWrite(liveSketch,n,lesson.output)[lesson.output]
     const servo=lesson.actuator==='servo'
     if(lesson.projectId==='night-light')setRoomLight(.12+.88*(env/100))
@@ -683,10 +777,15 @@ export function createAssembly(tools){
     // Reduced motion settles synchronously. While stepping, report the last
     // executed write until the actuator instruction actually runs.
     updateResultLabel(env,n,!!targetValue)
+    if(!model.trimTarget){
+      const valid=servo?isBinCoupled()&&(build.travel??80)===80:(build.depth??100)>=65
+      $('finishBuild').disabled=!valid
+      hint.textContent=valid?'Hold the sensor to test its response. Release to restore the reading.':servo?'Reconnect the rod and restore full travel to finish.':'Seat both tines before finishing.'
+    }
   }
 
   function runInteractiveAction(){
-    if(!allComplete(model.parts,build)||held||$('finishBuild').disabled)return
+    if(!allComplete(model.parts,build)||held||(model.trimTarget&&$('finishBuild').disabled))return
     cancelAnimationFrame(demoFrame)
     playback.send('live')
     const slider=$('trial')
@@ -872,6 +971,10 @@ export function createAssembly(tools){
       const id=lesson.projectId
       hold.textContent=id==='night-light'?'Hold to shade the sensor':id==='plant-alert'?'Hold to test dry soil':'Hold a hand near the sensor'
       $('railControl').hidden=id!=='night-light'
+      $('mechanism').hidden=id==='night-light'
+      $('adjustLabel').textContent=id==='plant-alert'?'Probe insertion':'Servo stop'
+      Object.assign($('mechanical'),id==='plant-alert'?{min:0,max:100,step:1}:{min:20,max:80,step:1})
+      adjustMechanism()
       $('finishBuild').disabled=false
       if(model.trimTarget)setRail(build.trim??500)
       $('tryAction').textContent=id==='night-light'?'Toggle Day / Night':id==='plant-alert'?'Water / Dry plant':'Wave hand'
@@ -892,7 +995,7 @@ export function createAssembly(tools){
       hint.textContent=message||(task.kind==='fasten'
         ?`Tighten each screw on ${task.part.name} (${task.done}/${task.total}) — tap any screw head or use the panel.`
         :task.kind==='wire'
-          ?'Choose both ends of a lead on the model or the terminal strip.'
+          ?'Drag a lead between the labeled pins, or tap both ends.'
           :`Test the bare servo motor if you like, then couple ${task.coupling.from} → ${task.coupling.to}.`)
       if(task.part.focus)frameCameraTo(task.part.focus)
       cancelAnimationFrame(frame);actuatorRunning=false;value=0;targetValue=0;model.run(0,lesson.initial);shadowDirty=true;draw()
@@ -1056,8 +1159,7 @@ export function createAssembly(tools){
   panel.onwheel=e=>{
     if(panel.hidden||e.target?.closest?.('#taskCard,#tryProduct,#tray'))return
     e.preventDefault()
-    zoom=T.MathUtils.clamp(zoom*Math.exp(-e.deltaY*.001),.75,1.55)
-    draw()
+    lens(Math.exp(-e.deltaY*.0015),e.clientX-innerWidth*(innerWidth<innerHeight?.5:.32),e.clientY-innerHeight*(innerWidth<innerHeight?.29:.47))
   }
   target.onclick=()=>fit(0)
   $('screwTarget').onclick=()=>{
@@ -1157,7 +1259,7 @@ export function createAssembly(tools){
     else{tools.resume();$('action').focus()}
   }
   $('circuitBack').onclick=()=>close(false)
-  $('finishBuild').onclick=()=>{if(allComplete(model.parts,build))close(true)}
+  $('finishBuild').onclick=()=>{if(!$('finishBuild').disabled&&allComplete(model.parts,build))close(true)}
   panel.onkeydown=e=>{
     if(e.key==='Escape'){e.stopPropagation();if(chosen>=0)refresh();else close(false)}
   }
@@ -1173,11 +1275,13 @@ export function createAssembly(tools){
   function open(project,rule,history){
     foldTray(false)
     lesson=project;sketch={...rule};liveSketch={...rule}
+    focusKey='';offsetX=offsetY=0;drop()
     angle=-.33;tilt=innerWidth<innerHeight?.67:.32;zoom=1;inspectMode='solid';shadowDirty=true;linkageLiveCoupled=true;outputHistory=[]
     model=prepare(lesson.projectId,sketch.pin)
     const clean=sanitizeBuildState(model.parts,createBuildState(history))
     build=history&&typeof history==='object'&&!Array.isArray(history)?Object.assign(history,clean):clean
     if(model.trimTarget)model.setSupply(build.trim??500)
+    model.setProbeDepth(build.depth);model.setServoLimit(build.travel)
     model.setInspectMode('solid');model.setScrewdriver(null);model.setSignalPulse(0,{active:false,phase:'none',servoHold:false});scene.add(model.root)
     panel.hidden=false;document.body.classList.add('assembling');$('bench').inert=true
     $('assemblyDevice').textContent=lesson.title

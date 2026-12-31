@@ -14,7 +14,7 @@ import {createShelf} from './shelf.js'
 import {buildBoards} from './models/boards.js'
 import {footprint,obstructed} from './placement.mjs'
 import {inventory} from '../projects/inventory.mjs'
-import {buildBin,buildRanger} from './models/smart-bin.js'
+import {buildRanger} from './models/smart-bin.js'
 import {createServo,cycle} from './controllers/servo.mjs'
 import {configureSketch,exampleText} from './controllers/lesson-ui.js'
 import {trace,relocate,storeWire,isSocket,freePositions,moveCable} from './wiring.mjs'
@@ -108,22 +108,24 @@ stamp(sensor,'VCC GND AO',0,.44,-.04,.84,.16)
 const photo=group(sensor,0,0,-.46)
 cyl(photo,metal,0,.67,-.14,.46,.44);cyl(photo,0xecb884,0,.9,-.14,.42,.04)
 plane(photo,texture(192,192,c=>{for(let j=0;j<6;j++){let y=j*22+40,x=j===0||j===5?48:18;line(c,'#963f21',x,y,192-x,y,10);if(j<5)line(c,'#963f21',j%2?44:147,y,j%2?44:147,y+24,10)}}),0,.93,-.14,.82,.82,true)
-const pot=group(sensor,0,.41,-.64)
-cyl(pot,0xb54d28,0,.42,0,.5,.82,.66)
-cyl(pot,0xed8754,0,.81,0,.7,.16)
-cyl(pot,0xf1cc8d,0,.67,0,.63,.042)
-const soilMaterial=mat(0x60361e)
-cyl(pot,soilMaterial,0,.91,0,.62,.04)
-const foliage=group(pot,0,.92,0)
-for(let i=0;i<10;i++){
-  const a=i*2.399,r=i<6?.35:.16
-  const leaf=mesh(foliage,new T.SphereGeometry(1,20,14),[0x76ae47,0x508d40,0x32865b][i%3],Math.cos(a)*r,i<6?.3:.56,Math.sin(a)*r)
-  leaf.scale.set(.18,.46,.095)
-  leaf.rotation.order='YXZ';leaf.rotation.y=-a;leaf.rotation.z=i<6?-.91:-.4
+// Loose resistive fork on a three-pin analog breakout, not the finished planter.
+const forkBoard=group(sensor,0,.44,-.65)
+box(forkBoard,black,-.19,.07,0,.31,.13,.5,.018)
+for(let i=0;i<4;i++)for(const x of [-.39,.01])box(forkBoard,metal,x,.045,i*.12-.18,.105,.052,.055)
+for(const z of [-.14,.16]){
+ box(forkBoard,metal,.32,.03,z,.24,.066,.11)
+ box(forkBoard,black,.32,.045,z,.14,.07,.11)
 }
-box(pot,0x0c6860,.34,1.16,.36,.28,.64,.085,.03)
-box(pot,brass,.34,1.42,.4,.2,.05,.032)
-wire(pot,0x273535,.032,[.34,1.32,.41],[.58,1.25,.58],[.54,.55,.6],[.24,.04,.64])
+box(forkBoard,0x9e2321,0,.01,-.67,.91,.082,.49,.04)
+stamp(forkBoard,'SOIL   +   −',0,.055,-.68,.79,.16)
+for(const x of [-.264,.264]){
+ box(forkBoard,0x9e2321,x,.01,-1.69,.29,.08,1.68,.035)
+ for(const y of [-.032,.052]){
+  box(forkBoard,gold,x,y,-1.68,.231,.009,1.56)
+  for(let i=0;i<13;i++)box(forkBoard,0x932722,x,y+(y>0?.006:-.006),-1-i*.115,.14,.005,.021)
+ }
+ cyl(forkBoard,metal,x,.064,-.49,.086,.045)
+}
 const rSpan=(hole('c26').x-hole('c20').x)/2
 function resistor(p,x,y,z,a,half=rSpan){let q=group(p,x,y,z,a);q.userData={name:'220 Ω resistor',desc:'Red, red and brown give 220 ohms (5% gold band). Its legs seat in c20 and c26, linking D9/D6 in col 26 to the LED Anode in col 20.',w:half*2+.16,d:.32};parts.push(q)
 wire(q,metal,.025,[-half,-.28,0],[-half,-.04,0],[-half+.06,0,0],[half-.06,0,0],[half,-.04,0],[half,-.28,0])
@@ -134,29 +136,46 @@ const series=resistor(bread,(c20.x+c26.x)/2,c20.y+.22,c20.z,0,rSpan)
 const parked=new T.Group()
 const ledParts=[...led.children],ledInfo={...led.userData}
 const servoRigGroup=group(parked,0,0,0)
-const rig=buildBin(servoRigGroup,{group,mat,box,cyl,brass,black,iron})
-rig.bin.scale.setScalar(.72);rig.bin.position.set(.45,0,-.72);rig.bin.rotation.y=-.24
+// Bare servo with mounting ears and a drilled horn on the offset output spline.
+const micro=group(servoRigGroup,.55,-ledPos.y,3.42)
+box(micro,0x1745a3,0,.69,0,1.36,1.37,.72,.055)
+for(const y of [.16,1.13,1.34])box(micro,0x0c307c,0,y,0,1.385,.048,.74,.012)
+for(const x of [-.8,.8]){
+ box(micro,0x285ad0,x,1.08,0,.3,.096,.68,.03)
+ cyl(micro,black,x,1.131,0,.082,.008)
+}
+cyl(micro,0x2153bf,-.32,1.44,0,.35,.19)
+cyl(micro,0x2153bf,.03,1.44,0,.195,.18)
+box(micro,black,.33,1.38,0,.62,.029,.54)
+stamp(micro,'SG90',.33,1.397,0,.55,.22)
+const horn=group(micro,-.32,1.61,0)
+cyl(horn,0xfffcea,0,0,0,.156,.194)
+box(horn,0xfffcea,.39,.05,0,1.02,.092,.21,.04)
+cyl(horn,metal,0,.115,0,.084,.048)
+for(let i=0;i<5;i++)cyl(horn,0x343641,.255+.136*i,.097,0,.035,.009)
+const rig={setAngle(deg){horn.rotation.y=deg*Math.PI/180}}
 // Real 3-wire servo pigtail plugging directly into e18 (GND), e19 (VCC), and e26 (SIG).
 const e18x=hole('e18').x-ledPos.x,e19x=0,e26x=hole('e26').x-ledPos.x
-for(const [px,col] of [[e18x,0x2a2725],[e19x,0xe63c24],[e26x,0x249c6e]]){
+for(const [px,col] of [[e18x,0x582f20],[e19x,0xe63c24],[e26x,0xf6821a]]){
   box(servoRigGroup,black,px,.18,0,.18,.34,.18)
   box(servoRigGroup,gold,px,-.02,0,.05,.16,.05)
-  wire(servoRigGroup,col,.038,[px,.34,0],[px,.68,-.22],[.92,.95,-.58],[1.22,1.2,-.88])
+  const z=3.42+(px===0?0:px<0?-.092:.092)
+  wire(servoRigGroup,col,.036,[px,.34,0],[px,.64,.38],[px*.6,.56,1.7],[-.54,.32,2.58],[-.56,.15,2.94],[-.48,micro.position.y+.31,z],[-.11,micro.position.y+.31,z])
 }
 const ranger=buildRanger(parked,{group,box,cyl,metal,gold,black,stamp,colStep})
-const analogParts=sensor.children.filter(child=>child!==photo&&child!==pot)
+const analogParts=sensor.children.filter(child=>child!==photo&&child!==forkBoard)
 let stage=0
 const motorMode=()=>project.actuator==='servo'
 function changeDevices(soil){
   const servo=motorMode()
-  for(const child of [...analogParts,photo,pot,ranger])parked.add(child)
+  for(const child of [...analogParts,photo,forkBoard,ranger])parked.add(child)
   if(servo)sensor.add(ranger)
-  else sensor.add(...analogParts,soil?pot:photo)
+  else sensor.add(...analogParts,soil?forkBoard:photo)
   for(const child of ledParts)(servo?parked:led).add(child)
   ;(servo?led:parked).add(servoRigGroup)
   if(servo)parked.add(series)
-  Object.assign(led.userData,servo?{name:'Servo bin',w:3.15,d:2.85,desc:'The orange servo plugs into e18 (GND), e19 (5V), and e26 (SIG). D5 sends 0° to close and 80° to lift the lid.'}:ledInfo)
-  Object.assign(sensor.userData,{name:project.sensor,desc:project.description,w:servo?1.85:soil?1.45:1.2})
+  Object.assign(led.userData,servo?{name:'SG90 micro servo',w:3.15,d:2.85,desc:'The three-wire servo plugs into e18 (GND), e19 (5V), and e26 (SIG). D5 sends 0° to park and 80° to turn the horn.'}:ledInfo)
+  Object.assign(sensor.userData,{name:soil?'Soil probe · AO':project.sensor,desc:soil?'The two exposed electrodes measure conductivity. The breakout sends an analog signal from f9.':project.description,w:servo?1.85:soil?1.45:1.2})
   uno.userData.desc=servo?'D7 triggers the distance sensor. The echo returns on a digital input. D5 controls the lid servo.':'The controller reads the '+project.sensor.toLowerCase()+' on an analog pin and switches the LED with '+project.output+'.'
   sheet.visible=!soil&&!servo
   updateSeatRings()
@@ -284,7 +303,7 @@ let lamp=new T.PointLight(0xffda98,95,20,2);lamp.position.set(4.6,8,-2);S.add(la
 let cast=new T.DirectionalLight(0xffe2ae,1.95);cast.position.set(6,10,-7);cast.castShadow=true
 const shadowRes=lowSpec?1024:1536
 Object.assign(cast.shadow.camera,{left:-13,right:13,bottom:-13,top:13,near:.2,far:35});cast.shadow.camera.updateProjectionMatrix();cast.shadow.mapSize.set(shadowRes,shadowRes);cast.shadow.bias=-.00022;cast.shadow.normalBias=.008;S.add(cast)
-const wetSoilColor=new T.Color(0x291b13)
+
 let focus=null,copy=null,yaw=0,pitch=1.02,zoom=1,cx=0,cz=0,drag=null,timer
 function render(){
 if(assembly.active)return assembly.draw()
@@ -626,13 +645,6 @@ showNotebook()
 
 const environment=Number($('light').value),soil=project.axis==='Soil'
 const servo=motorMode(),bright=soil||servo ? .83:environment/100
-if(soil){
-  const moisture=environment/project.max
-  soilMaterial.color.set(0xad7440).lerp(wetSoilColor,moisture)
-  foliage.scale.y=.52+moisture*.75
-  foliage.scale.x=foliage.scale.z=1.08-moisture*.18
-  R.shadowMap.needsUpdate=true
-}
 const circuit=trace(links,project.kit.contacts,sketch.pin,project.output)
 const result=evaluate(project,{wire:circuit.sensor?sketch.pin:null,sketch,environment,tested})
 const {wired,rule}=result

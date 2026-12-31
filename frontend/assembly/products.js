@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {seedling,moistureFork} from './physical.js'
 import {trimSupply} from './trim.mjs'
 
 // Industrial-detail 8-part ground-up product assemblies with:
@@ -181,6 +182,7 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
   }
 
   let motion=()=>{},effect=()=>{},sensorCurve=null,actuatorCurve=null,coupled=true
+  let setServoLimit=()=>{},setProbeDepth=()=>{}
   let onCoupledChange=()=>{}
   let supply=trimSupply(500),trimTarget=null
 
@@ -446,6 +448,9 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
     const pot=p0.g
     lathe(pot,saucerMat,[[0,0],[1.36,0],[1.56,.06],[1.62,.2],[1.54,.21],[1.36,.07],[0,.07]],48)
     lathe(pot,clay,[[1.18,.07],[1.24,.45],[1.36,1.02],[1.5,1.55],[1.57,1.76],[1.69,1.82],[1.72,2.04],[1.62,2.1],[1.5,2.05]],56)
+    lathe(pot,clay,[[1.5,2.05],[1.47,1.96],[1.09,.18],[0,.18]],56)
+    torus(pot,saucerMat,1.585,.028,0,.19,0)
+    for(const y of [.46,.54,.62])torus(pot,clay,1.24+(y-.45)*.21,.016,0,y,0)
     torus(pot,cream,1.54,.042,0,1.66,0)
     torus(pot,copper,1.56,.02,0,1.74,0)
     cyl(pot,0x381c14,0,2.04,0,1.49,.025)
@@ -459,8 +464,9 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
     box(bay,teal,0,0,0,1.9,1.5,.22,.08)
     for(const x of [-.84,.84])box(bay,darkMetal,x,0,-.1,.12,1.1,.16,.03)
     box(bay,rubber,0,0,.12,1.82,1.42,.06,.04)
-    cyl(bay,rubber,.5,.78,.06,.11,.14)
-    cyl(bay,brass,.5,.84,.06,.08,.06)
+    cyl(bay,rubber,.5,.78,.38,.125,.14)
+    addMesh(bay,new T.CylinderGeometry(.115,.115,.075,6),brass,.5,.86,.38)
+    torus(bay,rubber,.086,.019,.5,.9,.38)
     for(const a of [-.74,.74])for(const b of [-.56,.56])standoff(bay,a,b,.14,'z')
 
     const p2=part('Uno R3 board','ELECTRONICS',
@@ -484,13 +490,13 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
     internalWire(p3,{
       id:'pwr',color:'Red',hex:0xf34222,from:'Uno 5V',to:'Probe 5V gland',signalKind:'power',
       role:'Routes 5V excitation power up to the sealed cable gland for the moisture probe.',
-      points:[[-.45,.34,-.18],[-.15,.44,-.14],[.45,.58,-.12]],
+      points:[[-.45,.34,-.18],[-.15,.44,-.14],[.45,.58,.04],[.45,.78,.04]],
       extras:wg=>plug(wg,-.45,.34,-.18,3)
     })
     internalWire(p3,{
       id:'gnd',color:'Black',hex:0x251c1a,from:'Uno GND',to:'Probe GND gland',signalKind:'ground',
       role:'Shares the 0V reference between the Uno and moisture probe.',
-      points:[[-.49,.34,-.18],[-.18,.38,-.14],[.4,.54,-.12]]
+      points:[[-.49,.34,-.18],[-.18,.38,-.14],[.5,.54,.04],[.5,.78,.04]]
     })
     const alertWire=internalWire(p3,{
       id:'out',color:'Green',hex:0x2f8f5b,from:'Uno D6',to:'220Ω → LED Anode (+)',signalKind:'actuator',
@@ -510,21 +516,25 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
       'Wet soil conducts electricity far better than dry soil — that physical conductivity shift is what the moisture probe measures.',
       0,2.08,0,[0],[0,1,0])
     const soil=p4.g
-    lathe(soil,soilMat,[[0,.2],[.65,.18],[1.15,.13],[1.49,.06],[1.49,-.04],[0,-.04]],48)
-    for(let i=0;i<48;i++){
-      const r=Math.sqrt(i)*.2,ang=i*2.399
-      const c=i%5===0?0xe2d8c5:i%4===0?0x9c7248:i%2?0x7a5130:0x382012
-      cyl(soil,c,Math.cos(ang)*r,.16-.06*(r/1.45),Math.sin(ang)*r,.045+(i%3)*.012,i%5===0?.05:.035)
+    lathe(soil,soilMat,[[0,-.04],[1.49,-.04],[1.49,.06],[1.15,.13],[.65,.18],[0,.2]],64).name='loam'
+    const crumbs=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),mat(0xffffff,0,.96),230)
+    const grain=new T.Object3D()
+    for(let i=0;i<crumbs.count;i++){
+      const r=Math.sqrt(i/crumbs.count)*1.46,a=i*2.39996,s=.016+.01*(i%5)
+      grain.position.set(Math.cos(a)*r,.2-.06*r*r,Math.sin(a)*r)
+      grain.rotation.set(a,i,0);grain.scale.set(s*1.3,s*.67,s);grain.updateMatrix()
+      crumbs.setMatrixAt(i,grain.matrix)
+      crumbs.setColorAt(i,new T.Color([0xe4d8bb,0x68371e,0x92603a,0x412616,0x512c13,0x875231][i%6]))
     }
+    soil.add(crumbs)
+    const dry=new T.Color(0x97613c),wetColor=new T.Color(0x311c13)
 
     const p5=part('Seedling','BOTANICAL',
       'Plant the rooted seedling into the center of the soil.',
       'Healthy roots sit near the middle of the pot — place the moisture probe nearby so you sample root-zone water, not just surface dust.',
       0,2.2,-.22,[4],[0,1,0])
     const plant=p5.g
-    for(const m of art.plant.children.filter(m=>['TubeGeometry','SphereGeometry'].includes(m.geometry?.type))){
-      const leaf=m.clone();leaf.position.y-=1.72;plant.add(leaf)
-    }
+    seedling(plant,{group,mat,wire,addMesh})
     const flower=group(plant,.06,1.16,.12)
     addMesh(flower,new T.SphereGeometry(.11,16,14),mat(0xe89b32,.05,.45),0,0,0)
     const petalMat=mat(0xffe194,.04,.42)
@@ -546,25 +556,46 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
       `Gold-plated tines resist soil electrolysis. Connecting its yellow AO lead to ${pin} feeds live soil voltage directly into analogRead(${pin}).`,
       .82,2.38,.86,[4,3],[0,1,0],{angle:-.35,tilt:.34})
     const probe=p6.g
-    box(probe,teal,0,.18,0,.5,.62,.15,.045)
-    for(let k=-1;k<=1;k++)box(probe,darkMetal,0,.14+k*.09,.075,.34,.025,.02,.005)
-    cyl(probe,statusLed,.14,.35,.08,.04,.02).rotation.x=Math.PI/2
-    cyl(probe,rubber,0,.5,.04,.095,.1)
-    for(const x of [-.14,.14]){
-      box(probe,gold,x,-.42,0,.09,.92,.05)
-      box(probe,copper,x,-.88,0,.06,.12,.045)
+    const fork=group(probe)
+    moistureFork(fork,{box,cyl,mat,wire,torus,badge,steel,gold,black,addMesh})
+    // Three leads leave the solder pads, loop over the lip and enter the gland.
+    const route=(i,lift)=>{
+      const x=i*.19,d=i*.05
+      return [[x,.47+lift,.05],[x,.57+lift,.16],[x*.7,.5+lift,.47],
+        [-.13+d,.17+lift*.52,.91],[-.32+d,-.13,.998],[-.32+d,-.64,1]]
     }
-    box(probe,rubber,.14,-.08,.62,.2,.22,.22,.04)
-    for(const [idx,col] of [0x251c1a,0xc34021].entries()){
-      const off=(idx-.5)*.042
-      wire(probe,col,.02,[off,.4,.06],[.18+off,.26,.58],[.14+off,-.32,.84],[-.32+off,-.94,.9])
-    }
+    const fixed=[-1,0].map(i=>wire(probe,i===0?0x251c1a:0xf34222,.02,...route(i,0)))
+    const signalPath=lift=>[...route(1,lift),[-.36,-.87,.9],[-1.23,-1.08,.78]]
     const probeSig=internalWire(p6,{
       id:'sig',color:'Yellow',hex:0xffb614,from:'Probe AO',to:`Uno ${pin}`,signalKind:'sensor',
       role:`Feeds the soil moisture voltage into analogRead(${pin}).`,
-      points:[[.042,.4,.06],[.22,.26,.58],[.18,-.32,.84],[-.32,-.94,.86],[-1.23,-1.08,.78]]
+      points:signalPath(0)
     })
     sensorCurve=probeSig.curve
+    setProbeDepth=(percent=100)=>{
+      const depth=T.MathUtils.clamp(Number.isFinite(percent)?percent:100,0,100)
+      const lift=1-depth/100
+      if(fork.position.y===lift)return depth
+      fork.position.y=lift
+      const reshape=(mesh,points)=>{
+        const path=new T.CatmullRomCurve3(points.map(pt=>new T.Vector3(...pt)))
+        const {tubularSegments,radius,radialSegments}=mesh.geometry.parameters
+        const draw={...mesh.geometry.drawRange}
+        mesh.geometry.dispose()
+        mesh.geometry=new T.TubeGeometry(path,tubularSegments,radius,radialSegments)
+        mesh.geometry.setDrawRange(draw.start,draw.count)
+        return path
+      }
+      fixed.forEach((mesh,i)=>reshape(mesh,route(i-1,lift)))
+      const path=reshape(probeSig.tubeMesh,signalPath(lift))
+      probeSig.startPin.position.copy(path.points[0])
+      path.points.forEach((pt,i)=>sensorCurve.points[i].copy(pt).add(new T.Vector3(...p6.base)))
+      sensorCurve.updateArcLengths()
+      const guide=probeSig.guideLine
+      guide.geometry.setFromPoints(path.getPoints(28));guide.geometry.computeBoundingSphere()
+      guide.computeLineDistances()
+      return depth
+    }
 
     const p7=part('Splash faceplate','ENCLOSURE',
       'Close the splashproof faceplate and tighten all 4 corner screws.',
@@ -580,12 +611,12 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
       interactiveScrew(p7,a,b,.175,'z',lbl)
     }
 
-    motion=(v,env)=>{
+    motion=(v,env=500)=>{
       const wet=Math.max(0,Math.min(1,env/1000))
       plant.scale.y=.65+.45*wet
       flower.scale.setScalar(.62+.52*wet)
       soilMat.roughness=.92-.48*wet
-      soilMat.color.setHex(wet>.4?0x422212:0x6d4329)
+      soilMat.color.lerpColors(dry,wetColor,wet)
     }
     effect=t=>{
       dropMat.opacity=t>0&&t<1?Math.sin(t*Math.PI)*.92:0
@@ -611,7 +642,11 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
     for(let i=-3;i<=3;i++)box(chassis,rubber,i*.11,.195,1.5,.06,.022,.14,.005)
     for(const x of [-1.34,1.34])for(const z of [-1.14,1.14])box(chassis,steel,x,1.65,z,.11,3.0,.11,.025)
     for(const y of [.9,2.3])box(chassis,iron,0,y,-1.14,2.6,.07,.07,.015)
-    box(chassis,0x272c30,0,3.16,0,2.68,.24,2.28,.045)
+    const liner=dimmable(mat(0x272c30,.08,.59))
+    for(const side of [-1,1]){
+      box(chassis,liner,side*1.27,1.8,0,.064,3.04,2.18,.025)
+      box(chassis,liner,0,1.8,side*1.066,2.54,3.04,.064,.025)
+    }
     for(const x of [-1.22,1.22])torus(chassis,steel,.22,.022,x,3.26,0,0,Math.PI/2)
 
     const p1=part('Outer bin shell','ENCLOSURE',
@@ -626,7 +661,10 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
       for(let k=-2;k<=2;k++)box(body,slate,x+(x>0?.08:-.08),-.25,k*.4,.025,2.05,.07,.01)
     }
     for(const z of [-1.2,1.2])box(body,shellBlue,0,0,z,2.96,3.2,.17,.08)
-    box(body,steel,0,1.58,0,3.06,.14,2.62,.045)
+    for(const side of [-1,1]){
+      box(body,steel,side*1.385,1.58,0,.29,.14,2.62,.035)
+      box(body,steel,0,1.58,side*1.175,2.5,.14,.27,.035)
+    }
     box(body,darkMetal,0,-.57,1.26,1.8,1.4,.12,.04)
     for(const a of [-.74,.74])for(const b of [-.56,.56])standoff(body,a,-.57+b,1.33,'z')
 
@@ -681,36 +719,59 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
       r.position.set(0,0,.46+i*.32);eyes.add(r);return r
     })
 
-    // Servo positioned slightly lower than lid hinge (y=3.16 vs lid hinge y=3.42) so crank + push-rod truly articulate!
+    // 0.03 scene units/mm. The output axis is directly below the hinge.
     const p4=part('Servo motor & wiring','MECHANICS',
       'Seat the servo motor, bolt both bracket screws, and wire 5V Servo Rail, Common GND, and D5 PWM.',
       'A servo is a geared DC motor with a feedback pot. Bolting its bracket reacts lifting torque; a dedicated 5V rail with common GND avoids Uno brownouts while D5 PWM commands 0° or 80°.',
-      1.76,2.48,-1,[1,2],[1,0,0],{angle:-.98,tilt:.26})
+      1.5,2.5,-1,[1,2],[1,0,0],{angle:-.98,tilt:.26})
     const servo=p4.g
-    box(servo,0xe87c27,0,0,0,.64,1.56,1.16,.13)
-    box(servo,0xc85f14,0,.48,0,.6,.46,1.1,.08)
-    box(servo,darkMetal,0,0,0,.68,.18,1.24,.02)
-    interactiveScrew(p4,.34,.55,.35,'x','Upper bracket bolt')
-    interactiveScrew(p4,.34,-.55,.35,'x','Lower bracket bolt')
-    const servoShaft=group(servo,.26,.68,0)
-    cyl(servoShaft,brass,0,0,0,.23,.48).rotation.z=Math.PI/2
-    torus(servoShaft,steel,.2,.024,.19,0,0,0,Math.PI/2)
-    // Spline key mark so you can clearly see the bare servo shaft turning even before coupling the linkage!
-    box(servoShaft,darkMetal,.25,.08,0,.04,.16,.04)
+    const resin=new T.MeshStandardMaterial({color:0x1256e5,roughness:.24,transparent:true,opacity:.68})
+    const flange=mat(0x163da8,.07,.29),nylon=mat(0xfffdf2,.02,.32)
+    const axle=(g,m,x,y,z,r,h)=>{
+      const pin=cyl(g,m,x,y,z,r,h);pin.rotation.z=Math.PI/2;return pin
+    }
+    box(servo,resin,.36,0,0,.72,.69,.36,.026).name='9 g gearbox'
+    axle(servo,steel,.26,-.146,0,.141,.45)
+    axle(servo,darkMetal,.5,-.146,0,.083,.06)
+    for(const [x,y,r] of [[.56,-.116,.108],[.614,.021,.087],[.665,.165,.129]]){
+      axle(servo,nylon,x,y,0,r,.048)
+      axle(servo,brass,x,y,0,.024,.09)
+    }
+    for(const x of [.045,.54,.702])box(servo,flange,x,0,0,.026,.7,.365,.01)
+    for(const sign of [-1,1]){
+      const y=sign*.42
+      box(servo,darkMetal,.24,y,0,.48,.134,.31,.016)
+      box(servo,flange,.51,sign*.405,0,.066,.186,.36,.015)
+      interactiveScrew(p4,.55,y,0,'x',sign>0?'Upper bracket bolt':'Lower bracket bolt')
+    }
+    badge(servo,'MICRO  9g',.29,.04,.184,.44,.135,'#152858','#ffda7a')
+    axle(servo,resin,.75,.165,0,.175,.078)
+    const servoShaft=group(servo,.825,.165,0)
+    axle(servoShaft,nylon,0,0,0,.078,.09)
+    for(let k=0;k<20;k++){
+      const a=k*Math.PI/10
+      box(servoShaft,nylon,0,.078*Math.cos(a),.078*Math.sin(a),.088,.014,.012).rotation.x=a
+    }
+    box(servoShaft,darkMetal,.046,.035,0,.005,.066,.014)
+    box(servo,rubber,.1,-.36,0,.122,.08,.19,.016)
+    // Keep the three conductors together around the front corner to the bay.
+    const lead=i=>[[.1,-.39,i*.052],[.156,-.73,.16+i*.052],[.15+i*.052,-1.19,1.52],
+      [.12+i*.052,-1.25,2.32+i*.052],[-.24,-1.29,2.49+i*.052],[-.68+i*.06,-1.16,2.48]]
+    plug(servo,-.68,-1.16,2.48,3)
     internalWire(p4,{
       id:'svcc',color:'Red',hex:0xf34222,from:'5V Servo Rail',to:'Servo VCC',signalKind:'power',
       role:'Supplies regulated 5V motor current so lifting the lid never resets the Uno.',
-      points:[[0,-.64,0],[.08,-1.05,.38],[-.14,-1.24,2.33],[-.94,-1.15,2.48]]
+      points:lead(0)
     })
     internalWire(p4,{
-      id:'sgnd',color:'Black',hex:0x251c1a,from:'Common GND',to:'Servo GND',signalKind:'ground',
+      id:'sgnd',color:'Brown',hex:0x71351e,from:'Common GND',to:'Servo GND',signalKind:'ground',
       role:'Shared 0V reference between servo power and Uno PWM logic.',
-      points:[[-.05,-.64,0],[.03,-1.05,.38],[-.19,-1.24,2.33],[-.99,-1.15,2.48]]
+      points:lead(-1)
     })
     const pwmWire=internalWire(p4,{
-      id:'spwm',color:'Green',hex:0x2f8f5b,from:'Uno D5 (PWM)',to:'Servo Signal',signalKind:'actuator',
+      id:'spwm',color:'Orange',hex:0xff7c19,from:'Uno D5 (PWM)',to:'Servo Signal',signalKind:'actuator',
       role:'Carries 50 Hz PWM pulses from lidServo.write(0/80) to command shaft angle!',
-      points:[[-.89,-1.15,2.48],[-.09,-1.24,2.33],[.13,-1.05,.38],[.05,-.64,0]]
+      points:lead(1).reverse()
     })
     actuatorCurve=pwmWire.curve
 
@@ -730,42 +791,46 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
       torus(lid,copper,.15,.018,x-.16,0,0,0,Math.PI/2)
       torus(lid,copper,.15,.018,x+.16,0,0,0,Math.PI/2)
     }
-    // Side clevis mounting bracket fixed to the lid at local (1.64, 0.14, 0.92)
-    const lidClevisLocal=new T.Vector3(1.64,.14,.92)
-    box(lid,steel,1.62,.14,.92,.14,.2,.24,.02)
-    cyl(lid,brass,1.72,.14,.92,.055,.22).rotation.z=Math.PI/2
+    // Equal crank and lid radii form a parallelogram: no telescoping rod.
+    const radius=.48,rodX=2.49,shaftY=2.665,rodLength=p5.base[1]-shaftY
+    box(lid,steel,1.97,.075,radius,.86,.11,.17,.024)
+    for(const x of [2.394,2.586])box(lid,steel,x,.048,radius,.056,.19,.16,.02)
+    box(lid,steel,rodX,.122,radius,.24,.052,.16,.012)
+    axle(lid,brass,rodX,0,radius,.04,.3).name='clevis'
 
-    // Articulated Servo Linkage: crank sits on servo shaft (2.06, 3.16, -1.0); push-rod spans dynamically to lid clevis!
     const p6=part('Servo linkage','MECHANICS',
       'Seat the servo horn, tighten its spline screw, then couple the push-rod to the lid clevis.',
       'A spinning servo alone cannot open a bin! The crank horn converts rotation into push-rod travel, which pushes the lid clevis to lift the hinged lid to 80°.',
-      2.06,3.16,-1,[4,5],[.9,0,0],{angle:-1.05,tilt:.26})
-    const arm=p6.g
-    const crank=group(arm,0,0,0)
-    box(crank,cream,0,0,.42,.18,.24,1.04,.06)
-    for(let k=1;k<=3;k++)cyl(crank,darkMetal,.095,0,k*.24,.026,.02).rotation.z=Math.PI/2
-    cyl(crank,copper,-.06,0,.84,.055,.24).rotation.z=Math.PI/2
-    interactiveScrew(p6,.12,0,0,'x','Servo spline screw')
-
-    // Articulated push-rod + clevis assembly dynamically solved between crank wrist pin & lid clevis!
-    const rodPivot=group(arm,-.1,0,.84)
-    const rodUnit=group(rodPivot,0,0,0)
-    const rodShaft=new T.Mesh(new T.CylinderGeometry(.045,.045,1,12),brass)
-    rodShaft.rotation.x=Math.PI/2;rodShaft.position.z=.5;rodShaft.castShadow=true
-    const nutA=new T.Mesh(new T.CylinderGeometry(.078,.078,.065,6),copper)
-    nutA.rotation.x=Math.PI/2;nutA.position.z=.18
-    const nutB=new T.Mesh(new T.CylinderGeometry(.078,.078,.065,6),copper)
-    nutB.rotation.x=Math.PI/2;nutB.position.z=.82
-    const clevisHead=box(rodUnit,steel,0,0,.96,.15,.16,.18,.02)
-    rodUnit.add(rodShaft,nutA,nutB,clevisHead)
-
+      2.37,shaftY,-1,[4,5],[.9,0,0],{angle:-1.05,tilt:.26})
+    const arm=p6.g,crank=group(arm)
+    axle(crank,nylon,-.012,0,0,.119,.128)
+    const profile=new T.Shape()
+    profile.moveTo(0,-.098).lineTo(radius,-.064).absarc(radius,0,.064,-Math.PI/2,Math.PI/2,false)
+    profile.lineTo(0,.098).closePath()
+    for(const z of [.17,.245,.32,.395,radius]){
+      const hole=new T.Path();hole.absarc(z,0,.022,0,Math.PI*2,true);profile.holes.push(hole)
+    }
+    addMesh(crank,new T.ExtrudeGeometry(profile,{depth:.057,bevelEnabled:false}),nylon,.03).rotation.y=-Math.PI/2
+    interactiveScrew(p6,.054,0,0,'x','Servo spline screw')
+    const offset=rodX-p6.base[0]
+    axle(crank,brass,offset,0,radius,.023,.32).name='wrist'
+    axle(crank,steel,.205,0,radius,.045,.025)
+    const rod=group(arm)
+    cyl(rod,steel,0,rodLength/2,0,.027,rodLength-.09)
+    for(const y of [0,rodLength]){
+      torus(rod,brass,.053,.022,0,y,0,0,Math.PI/2).name=y?'upper eye':'lower eye'
+      addMesh(rod,new T.CylinderGeometry(.051,.051,.066,6),copper,0,y ? rodLength-.11 : .11,0)
+    }
+    const stop=group(servo,.745,.165,0)
+    axle(stop,brass,.06,.106,.325,.034,.188)
+    box(stop,flange,0,.053,.21,.05,.14,.31,.018).rotation.x=-.4
     mechanicalCoupling(p6,{
       id:'lid-clevis',
       label:'Couple push-rod to lid clevis',
       from:'Servo crank horn',
       to:'Lid clevis pin',
       role:'Mechanically links the servo horn to the lid hinge so motor rotation lifts the lid.',
-      anchor:new T.Vector3(1.86,3.56,-.08)
+      anchor:new T.Vector3(rodX,p5.base[1],radius-1)
     })
 
     const p7=part('Access cover','ENCLOSURE',
@@ -781,36 +846,23 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
       interactiveScrew(p7,a,b,.3,'z',lbl)
     }
 
-    const crankPinLocal=new T.Vector3(-.1,0,.84)
-    function updateLinkage(v){
-      const servoAngle=-v*80*Math.PI/180
-      servoShaft.rotation.x=servoAngle
-      crank.rotation.x=servoAngle
-      const lidAngle=coupled?servoAngle:0
-      lid.rotation.x=lidAngle
-
-      // Position crank wrist pin in `arm` local space
-      const wristInArm=crankPinLocal.clone().applyAxisAngle(new T.Vector3(1,0,0),servoAngle)
-      rodPivot.position.copy(wristInArm)
-
-      if(coupled){
-        // Solve exact pin-to-pin vector from wrist pin to moving lid clevis!
-        const clevisInRoot=lidClevisLocal.clone().applyAxisAngle(new T.Vector3(1,0,0),lidAngle).add(new T.Vector3(0,3.42,-1))
-        const targetInArm=clevisInRoot.sub(new T.Vector3(...p6.base))
-        const delta=targetInArm.clone().sub(wristInArm)
-        const dist=Math.max(.12,delta.length())
-        rodUnit.scale.set(1,1,dist)
-        rodPivot.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),delta.clone().normalize())
-      }else{
-        // Uncoupled: rod hangs loosely downward from the crank wrist pin while the lid stays shut!
-        rodUnit.scale.set(1,1,.62)
-        rodPivot.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(-.18,-.96,.2).normalize())
-      }
+    let lastV=0,limit=80
+    function updateLinkage(){
+      const angle=-T.MathUtils.degToRad(Math.min(limit,80*T.MathUtils.clamp(lastV,0,1)))
+      servoShaft.rotation.x=crank.rotation.x=angle
+      lid.rotation.x=coupled?angle:0
+      rod.position.set(offset,-radius*Math.sin(angle),radius*Math.cos(angle))
+      rod.rotation.x=coupled?0:Math.PI-.21
     }
-    onCoupledChange=()=>updateLinkage(lastV)
-    let lastV=0
-    motion=v=>{lastV=v;updateLinkage(v)}
-    updateLinkage(0)
+    onCoupledChange=updateLinkage
+    motion=v=>{lastV=v;updateLinkage()}
+    setServoLimit=(degrees=80)=>{
+      limit=T.MathUtils.clamp(Number.isFinite(degrees)?degrees:80,20,80)
+      stop.rotation.x=-T.MathUtils.degToRad(limit)
+      updateLinkage()
+      return limit
+    }
+    setServoLimit()
 
     effect=t=>{
       pingMat.opacity=t>0&&t<1?Math.sin(t*Math.PI)*.78:0
@@ -902,7 +954,7 @@ export function product(id,{group,box,cyl,mat,wire,brass,black,iron,uno,photo,ar
   }
 
   return {
-    root,parts,pin,trimTarget,
+    root,parts,pin,trimTarget,setServoLimit,setProbeDepth,
     setCutaway,setInspectMode,setCoupled,setScrewdriver,setSignalPulse,
     get inspectMode(){return inspectMode},
     get coupled(){return coupled},

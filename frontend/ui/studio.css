@@ -57,3 +57,46 @@
 #bench #scope:not([open]){margin-bottom:-10px}
 @media(max-aspect-ratio:10/13){#shelf #choices button b{padding:6px 11px}#shelf #choices button span{font-size:8px}#shelf #brief{bottom:2%;max-height:33%;overflow:auto}#shelf #brief .dispatch{gap:4px}#shelf #brief #begin{min-height:39px;padding:5px}#shelf #brief #shelfDemo{min-height:34px}#shelf #choices{z-index:2}}
 @media(max-aspect-ratio:10/13) and (max-height:760px){#shelf #brief{padding-block:6px;gap:3px}#shelf #brief h2{display:none}#shelf #brief #shelfBrief{line-height:1.23}#shelf #brief #begin{font-size:15px}#shelf #brief #shelfDemo{padding-block:1px}}
+/* Parts index, turntable and the job card are separate physical stations. */
+#shelf #choices{left:3%;top:51%;transform:translateY(-50%);width:clamp(185px,19vw,250px);grid-template-columns:1fr;gap:0;background:#183831;border:1px solid #c6a67a;padding:7px;box-shadow:0 6px 12px #1a120f55;counter-reset:job}
+#shelf #choices:before{content:'WORKSHOP   /   INDEX';font:700 11px monospace;color:#e4c28a;letter-spacing:1.4px;padding:13px 10px}
+#shelf #choices button{counter-increment:job;display:grid;grid-template-columns:32px 1fr;text-align:left;justify-content:start;padding:12px 5px;min-height:60px;border-top:1px solid #77968d59;border-radius:0;color:#f8ead0;align-items:center}
+#shelf #choices button:before{content:counter(job,decimal-leading-zero);grid-row:span 2;color:inherit;opacity:.8;text-align:center;font:13px monospace}
+#shelf #choices button[aria-pressed=true]{background:#ffe7b1;color:#183831}
+#shelf #choices button:not([aria-pressed=true]):hover{background:#315749}
+#shelf #choices button:is([aria-pressed],:hover) b,#shelf #choices button[aria-pressed] span{border:0;border-radius:0;font:850 17px var(--type);padding:0;color:inherit;box-shadow:none;text-shadow:none;background:none;margin:0;white-space:normal}
+#shelf #choices button[aria-pressed] span{font:10px monospace;letter-spacing:1px;opacity:.85}
+#shelf #choices button b:before,#shelf #choices button b:after{display:none}
+#shelf #brief{left:auto;right:3%;width:clamp(265px,24vw,336px);top:51%;bottom:auto;transform:translateY(-50%);display:block;border:0;padding:22px;max-height:calc(100dvh - 96px);overflow:auto}
+#shelf #brief h2{display:block;font-size:32px;margin:12px 0}
+#shelf #brief .dispatch{width:100%;border:0;border-top:1px dashed #997c56;padding:12px 0 0;margin-top:10px;display:grid;gap:10px}
+#shelf #brief #modeHint{text-align:left;font:600 13px var(--type)}
+#shelf #brief .modePick button{font-size:14px;padding:4px;min-height:44px}
+#shelf #shelfDemo{min-height:44px}#shelf #brief #begin{min-height:44px}
+#chooser{display:none}#turntable{position:absolute;bottom:7%;left:46%;transform:translateX(-50%);display:flex;gap:2px}
+#turntable button,#chooser button,#chooser select{background:#173830;color:#ffe4b4;box-shadow:none;border:1px solid #b28f55;border-radius:3px;min-width:46px;height:44px;font:22px var(--type);padding:0 8px;cursor:pointer}
+#chooser select{font:800 17px var(--type);text-align:center;min-width:0;flex:1}
+#shelf :is(button,select):focus-visible,#assembly :is(button,input):focus-visible{outline:3px solid #f9ab48;outline-offset:2px}
+#mechanism{background:#d5dfbf;color:#172f27;font:600 13px var(--type);padding:9px 11px;border:2px solid #122923}
+#mechanism label{display:flex;justify-content:space-between;font:700 14px monospace;color:inherit}
+#mechanical{width:100%;accent-color:#9b4321;min-height:28px;margin:0}
+#normalSetting{border:none;border-radius:2px;font-size:13px;padding:5px 9px;margin-top:5px;background:#1e483c;color:#fff0cb;box-shadow:none}
+@media(max-width:919px),(orientation:portrait){
+ #shelf #choices{display:none}#chooser{position:absolute;display:flex;left:50%;transform:translateX(-50%);width:min(96%,410px);top:64px;gap:3px}
+ #shelf #brief{inset:auto auto 9px 50%;transform:translateX(-50%);width:min(96%,490px);padding:10px 15px;max-height:220px}
+ #shelf #brief h2,#shelf #brief #modeHint{display:none}#shelf #brief #shelfBrief{font-size:14px;line-height:1.25;margin-top:4px;max-width:none}
+ #shelf #brief .dispatch{padding:0;margin-top:0;gap:5px}#shelf #brief #shelfDemo{margin:0;padding:0}
+ #turntable{left:50%;bottom:235px;justify-content:space-between;width:min(94%,436px);pointer-events:none}#turntable button{pointer-events:auto}
+}
+@media(max-height:570px){#shelf #mast{display:none}#chooser{top:6px}#shelf #brief{max-height:95dvh;top:50%;bottom:auto;transform:translateY(-50%);left:auto;right:10px;width:32%;padding:10px}#shelf #brief #shelfBrief,#shelf #brief #modeHint{display:none}#shelf #brief .dispatch{gap:3px}#shelf #choices{top:50%}#shelf #choices button{min-height:44px;padding:5px}#turntable{bottom:3%;width:auto;left:40%}}
+#optics{position:absolute;left:2%;top:24%;display:grid;z-index:9;gap:3px}
+#optics button,#socketGlass button{background:#15332c;color:#ffedc1;border:1px solid #e3c285;border-radius:4px;font:700 13px monospace;box-shadow:0 2px 4px #0005;padding:0;height:39px;width:43px;touch-action:none}
+#socketGlass{position:absolute;inset:0;pointer-events:none;z-index:8}
+#socketGlass svg{width:100%;height:100%;pointer-events:none;position:absolute;z-index:3}
+#socketGlass button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);width:94px;min-width:0;height:35px;font-size:11px;line-height:12px;cursor:crosshair;overflow:visible}
+#socketGlass button:hover,#socketGlass button:active{background:#894318;color:white}
+#socketGlass svg:first-child{z-index:0;touch-action:none}
+#socketGlass button{z-index:1;min-height:38px}
+#assembly:has(#socketGlass button) #assemblyTitle h1{display:none}
+@media(orientation:portrait){#assemblyTitle{max-width:54%}#assembly:has(#socketGlass button) #assemblyTitle{display:none}}
+@media(orientation:portrait){#optics{top:1%;left:auto;right:2%;display:flex}}

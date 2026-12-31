@@ -31,6 +31,12 @@
     <input id="trial" type="range">
     <div id="result"></div>
     <button id="holdSensor">Hold to test</button>
+    <div id="mechanism" hidden>
+      <label for="mechanical"><span id="adjustLabel"></span><output id="adjustValue"></output></label>
+      <input type="range" id="mechanical">
+      <div id="effectLabel" role="status"></div>
+      <button id="normalSetting">Reset</button>
+    </div>
     <div id="railControl" hidden>
       <label for="railTrim">DC OUT <output id="railValue"></output></label>
       <input id="railTrim" aria-label="Supply trim in hundredths of a volt" type="range" min="450" max="550" step="1" value="500">

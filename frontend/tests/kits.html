@@ -1,0 +1,7 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+<body><script type="module">
+import {openKit} from '../kits/index.js'
+window.wins=0;window.exits=0
+window.play=(id,mode)=>openKit(id,mode,()=>exits++,()=>wins++)
+play('desk-fan','irl')
+</script>
