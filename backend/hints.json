@@ -1,0 +1,70 @@
+{
+  "night-light": {
+    "1": {
+      "PIN_MISMATCH": [
+        "Which pin does the yellow light-sensor lead actually reach on the Uno?",
+        "Compare the yellow lead's pin with analogRead(...) in Sketch — either move the yellow plug to A0 or read A1 in code."
+      ],
+      "SENSOR_POWER_MISSING": [
+        "Does the light sensor have both power and ground connected?",
+        "Check that 5V reaches the sensor VCC column (j7) and GND reaches its ground column (j8)."
+      ],
+      "SUPPLY_SHORT": [
+        "Why is the board reporting a power short?",
+        "Check for any jumper bridging 5V, 3V3, and GND directly, then unplug the shorting lead."
+      ],
+      "OUTPUT_PATH_OPEN": [
+        "Is the path from the Uno through the LED and resistor back to ground complete?",
+        "Check the green lead on D9 (to a26) and the grey return lead from a18 to GND."
+      ],
+      "WRONG_RULE": [
+        "Watch the serial reading as you dim the room — does it rise or fall in the dark?",
+        "The light reading rises in the dark. Try changing < to > with a threshold between 511 and 852."
+      ]
+    }
+  },
+  "plant-alert": {
+    "1": {
+      "PIN_MISMATCH": [
+        "Which analog pin is the soil moisture probe sending its AO signal to?",
+        "Check the yellow moisture-sensor lead on A2 and confirm Sketch reads A2."
+      ],
+      "SENSOR_POWER_MISSING": [
+        "Is the moisture probe receiving 5V power and ground?",
+        "Check the red lead from 5V to j7 and the black lead from GND to j8."
+      ],
+      "OUTPUT_PATH_OPEN": [
+        "Which digital pin does PlantAlert.ino write to, and where is the green LED wire plugged in?",
+        "Move the green LED lead from D9 to D6 so it matches digitalWrite(6, ...)."
+      ],
+      "WRONG_RULE": [
+        "Does dry soil give a higher or lower moisture reading?",
+        "Dry soil reads lower. Use a less-than rule with a threshold around 300 so 200 turns the alert on and 300/500 stay off."
+      ]
+    }
+  },
+  "smart-bin": {
+    "1": {
+      "PIN_MISMATCH": [
+        "Which digital pin receives the ultrasonic sensor's Echo pulse?",
+        "Check the yellow Echo lead on D8 and confirm SmartBin.ino reads D8."
+      ],
+      "TRIGGER_DISCONNECTED": [
+        "Can the ultrasonic module send its trigger pulse?",
+        "Check that the blue Trigger lead connects D7 to the sensor TRIG column (j10)."
+      ],
+      "OUTPUT_PATH_OPEN": [
+        "Which pin drives the bin lid servo, and does the servo share 5V and GND?",
+        "Move the green servo lead to D5 and verify the 5V (h7→a19) and GND (h8→a18) bridge jumpers."
+      ],
+      "WRONG_RULE": [
+        "Does a closer hand give a smaller or larger centimetre reading?",
+        "A closer hand gives a smaller number. Change > to < 20 cm so the lid opens when your hand is near."
+      ]
+    }
+  },
+  "_fallback": [
+    "Trace the signal path one step at a time: power, ground, sensor input, and output pin.",
+    "Open Blueprint to compare each wire and check the live reading in the notebook."
+  ]
+}

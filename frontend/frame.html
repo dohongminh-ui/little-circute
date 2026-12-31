@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Little Circuit — interactive 3D electronics workbench and hardware assembly game."><meta name="theme-color" content="#251815"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%23251815'/%3E%3Cpath d='M14 26v-5C3 14 10 4 18 4s15 10 4 17v5zM14 30h8M16 33h4' fill='none' stroke='%23ffcd70' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"><title>Little Circuit</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#251815;color:#fff5df;font:15px Arial,sans-serif;user-select:none}canvas,#shade{position:fixed;inset:0;width:100%;height:100%;touch-action:none}canvas{cursor:grab}#shade{pointer-events:none;background:radial-gradient(ellipse at 47% 46%,transparent 33%,#13090254 75%,#0f0702c0),linear-gradient(#0c0806b0,transparent 25%,transparent 85%,#120a0677)}
+header,footer,.row,.tool,.room{display:flex;align-items:center;gap:10px}header,footer{position:absolute;left:2.4vw;right:2.4vw;top:24px;pointer-events:none}header>* ,footer>*{pointer-events:auto}h1{font:normal 30px Georgia;margin:0;letter-spacing:-1px;text-shadow:0 2px 5px #130a01}svg{height:21px;width:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}header>svg{height:38px;width:38px;color:#ffcd70}.grow{flex:1}button,.room,.tool,select,input{color:inherit;font:inherit;cursor:pointer}button,.room,.tool{border:1px solid #fff3ce54;background:#211b16df;box-shadow:0 3px 9px #0004;border-radius:6px;padding:10px 13px;transition:transform 150ms cubic-bezier(.23,1,.32,1),border-color 150ms ease,background-color 150ms ease}button:active{transform:scale(.97)}@media (hover:hover) and (pointer:fine){button:hover,button.on{color:#ffd382;border-color:#ffd382;background:#362b1e}}button.on{color:#ffd382;border-color:#ffd382;background:#362b1e}button svg+span{margin-left:7px}button:focus-visible{outline:3px solid #eb9e25}.hSep{width:1px;height:22px;background:#fff3ce28;flex:none}.room{cursor:auto}.room input{width:110px;accent-color:#edb052;height:14px}footer{top:auto;bottom:24px;gap:15px;font-size:13px;text-shadow:0 1px 4px #000}footer span{display:flex;align-items:center;gap:6px}footer svg{width:17px}.tool{padding:0;gap:0}.tool button{background:none;box-shadow:none;border:0;padding:11px}.tool button+button{border-left:1px solid #fff2}
+aside{position:absolute;right:2.3vw;bottom:4vh;width:277px;transform:rotate(1.6deg);padding:27px 22px 19px;color:#372d22;border-radius:2px 5px 9px 3px;background:linear-gradient(100deg,#e2d0aa,#fff3d8 10%,#f6e8c9 86%,#e4cda1);box-shadow:0px 2px #aa9472,1px 4px #f1ddba,-1px 6px #b3a078,0 9px 0 6px #513724,0 11px 0 6px #241811,2px 12px 28px #0c0505aa}
+aside:before{content:'';position:absolute;width:87px;height:22px;left:calc(50% - 44px);top:-10px;background:linear-gradient(#7c7464,#dfd9c8 25%,#766d5d 40%,#aeaa99 62%,#534e44);box-shadow:0px 3px 4px #22100055;border-radius:4px;border:1px solid #595344}
+label,small{font: bold 11px monospace;letter-spacing:1.6px;text-transform:uppercase;color:#974728}h2{font:italic bold 30px Georgia;margin:7px 0 13px}aside .step{border-top:1px solid #7a603742;padding:10px 0;font:16px Georgia}i{display:inline-block;width:15px;height:15px;border:1.6px solid #75664d;border-radius:2px;margin-right:9px;vertical-align:-1px}.done i:before{content:'✓';color:#396543;font:bold 23px Arial;position:relative;top:-9px}.done{color:#416544}#hint{font-size:14px;line-height:1.45;margin:7px 0 9px}#action{background:#364e47;color:#fff5dd;width:100%;border:0;margin-top:7px;font-weight:bold;padding:12px}#action:hover{background:#23665a}.hide,[hidden]{display:none!important}
+#tip,#msg{position:fixed;background:#1d1814ed;padding:9px 13px;border:1px solid #c6a26988;border-radius:4px;pointer-events:none;font:14px Arial}#msg{left:50%;transform:translateX(-50%);top:16%;text-align:center}#help,#edit{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#242621;box-shadow:0 12px 66px #000b;padding:30px;border:1px solid #a49578;border-radius:8px;width:min(95vw,485px);line-height:1.7}#edit{left:3%;transform:translateY(-50%);width:min(94vw,380px)}#edit h2,#help h2{font:25px Georgia}#edit input,select{border:none;border-bottom:2px solid #eaaa58;background:#39362c;color:#ffd38b;padding:4px;width:auto}#edit input{width:76px}pre{font:16px/2 monospace}#read{font:16px monospace;color:#c2d79e;margin:18px 0}#load{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}@media(max-width:1050px),(max-height:650px){aside{transform:scale(.8) rotate(1deg);transform-origin:bottom right}header{top:12px}footer{bottom:12px;gap:8px}footer span{font-size:11px}.room input{width:70px}h1{font-size:23px}}@media(max-width:770px){header span,footer span{display:none}header{gap:4px}button,.room{padding:8px}aside{transform:scale(.71);bottom:24px}#edit{z-index:6}}@media(max-width:500px){h1{display:none}aside{transform:scale(.69);right:12px}footer{display:grid;right:auto}.room{gap:2px}header>svg{width:24px}#msg{width:82%}}
+#edit{max-height:94dvh;overflow:auto;padding:22px}#edit pre{font-size:clamp(12px,3.7vw,16px);line-height:1.7}
+.columns,#examples div{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr 18px;border-bottom:1px solid #ffffff20;padding:3px 0;font:14px/1.5 monospace}
+.columns{color:#d1c7b3;font:13px Arial;padding:6px 0}
+.pass span:last-child{color:#badd91}.miss span:nth-child(3),.miss span:last-child{color:#ffab80}
+#apply:disabled{opacity:.45;cursor:default}#edit h2{margin:0}#read{font-size:14px}
+#selection{position:absolute;top:85px;left:2.4vw;display:flex;align-items:center;gap:12px;background:#201912f5;padding:6px 7px 6px 14px;border:1px solid #fff3ce54;border-radius:7px;box-shadow:0 4px 15px #0005}
+#selected{font:18px Georgia}#inspect{color:#ffda94;padding:7px 10px}#clear{border:none;background:none;box-shadow:none;padding:5px}
+#undo:disabled{opacity:.45;cursor:default}#msg{top:26%}
+@media(max-width:770px){#selection{top:65px}#undo{padding:7px}.room input{width:55px}}
+#target{position:fixed;pointer-events:none;z-index:8;width:0;height:0}
+#target:before{content:'';position:absolute;inset:-10px;border:2px solid #ffdb78;box-shadow:0 0 0 1px #412719,0 0 10px #ffba34;border-radius:50%}
+#pinName{position:absolute;bottom:24px;transform:translateX(-50%);background:#241b11;color:#ffdc88;padding:6px 9px;border-radius:4px;font:bold 14px monospace;white-space:nowrap}
+#target.touch #pinName{bottom:58px}#target.flip #pinName{bottom:auto;top:28px}#mute.muted{opacity:.72;color:#d6b896}
+#wires{position:absolute;top:78px;left:2.4vw;background:#242621f7;border:1px solid #a49578;border-radius:8px;padding:13px;width:min(335px,95vw);box-shadow:0 7px 28px #0006}
+#wires label{display:block;color:#e6d2a8;flex:1;min-width:0}
+#wires select{display:block;margin-top:5px;color:#fff0c8;width:100%;font:15px Arial;padding:6px;border:1px solid #a49578;border-radius:4px}
+#wires p{font:13px/1.4 Arial;margin:10px 0 0;color:#efdfc3}
+#wires .row+.row{margin-top:10px}
+@media(max-width:430px){header>svg{display:none}header .room{padding:5px}header button{padding:6px}.room svg{width:15px}}
+#wires{max-height:calc(100dvh - 90px);overflow:auto}
+#stock{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#stock button{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 2px;font-size:13px}
+#stock button:before{content:'';width:17px;height:5px;border-radius:4px;background:var(--wire);box-shadow:0 0 0 1px #fff5}
+#returnWire{padding:6px 10px;margin-top:8px;width:100%;font-size:13px}
+#count{font:13px Arial;color:#dbc7a5}
+#trayTitle{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ffffff30;margin:11px 0 8px;padding-top:10px;color:#f6d29a;font:18px Georgia}
+@media(max-width:600px){#wires{top:57px;padding:10px}#wires p{font-size:12px}#wireMenu span{display:inline;font-size:12px;margin-left:3px}}
+@media(max-width:365px){#wireMenu span{display:none}}
+#markers{pointer-events:none;position:fixed;inset:0;overflow:hidden}
+.plugMarker{position:absolute;width:0;height:0}
+.plugMarker:before{content:'';position:absolute;inset:-9px;border:2px solid #ffda80;border-radius:50%;box-shadow:0 0 0 1.5px #392611,0 0 8px #ffca5599,inset 0 0 0 1px #392611}
+.plugMarker span{position:absolute;bottom:15px;transform:translateX(-50%);white-space:nowrap;background:#302416;color:#ffe5a9;border:1px solid #e9bb63;border-radius:4px;padding:3px 6px;font:bold 12px monospace;box-shadow:0 2px 6px #0006}
+.plugMarker.below span{bottom:auto;top:15px}
+#fold{position:absolute;right:9px;top:13px;padding:7px;border:1px solid #85643a55;background:#fff9e440;box-shadow:none;color:#654b30}
+#fold:hover{background:#e2c99a}
+#unfold{position:absolute;right:2.3vw;bottom:22px;display:flex;gap:8px;align-items:center;background:linear-gradient(100deg,#fff3d8,#e7d2a7);color:#412e1c;font:bold italic 17px Georgia;box-shadow:0 3px #987752,0 6px #49321f,0 8px 20px #0007}
+#progress{font: bold 13px monospace;color:#305b49}
+#blocked{position:fixed;transform:translate(-50%,-100%);background:#492217;color:#ffe1be;border:1px solid #e3a87a;border-radius:5px;padding:7px 12px;pointer-events:none;white-space:nowrap}
+@media(max-width:500px){#unfold{font-size:14px;padding:8px;gap:4px;bottom:16px}#fold{padding:10px}}
+#shelf{position:fixed;inset:0;background:linear-gradient(#160c06e0,#160c0655 20%,transparent 33%,transparent 57%,#100a07bb 85%,#100a07de);overflow:auto}
+.browsing #bench{display:none}
+#mast{display:flex;align-items:center;justify-content:space-between;margin:22px 3.5vw}
+#wordmark{font:24px Georgia;color:#ffe4ac}
+#shelfCount{font:14px monospace;color:#eed2a5}
+#shelfTitle{position:absolute;top:10%;width:100%;text-align:center;text-shadow:0 2px 6px #150d08}
+#shelfTitle div{font:bold 11px monospace;text-transform:uppercase;letter-spacing:3px;color:#f6c372}
+#shelfTitle h2{font:normal clamp(26px,4.5vw,48px) Georgia;letter-spacing:-1px;margin:6px}
+#choices{position:absolute;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,1fr)}
+#choices button{display:flex;flex-direction:column;justify-content:end;align-items:center;padding:0;background:none;border:none;box-shadow:none;color:#392418}
+#choices b{position:relative;color:inherit;font: bold clamp(14px,2.1vw,22px) Georgia;padding:7px 12px;background:linear-gradient(105deg,#d6bb8a,#fff2cd 45%,#e1c998);border:3px solid #856035;box-shadow:0 0 0 1px #351c12,0 4px 7px #140b06ad;border-radius:3px}
+#choices span{margin-top:7px;font: bold 12px monospace;letter-spacing:1px;color:#ffedcf;text-shadow:0 1px 4px #000;background:#201408da;border-radius:3px;padding:4px 8px}
+#choices button[aria-pressed=true] b,#choices button:hover b{border-color:#ffd686;box-shadow:0 0 0 2px #79451f,0 0 16px #ffbe666b}
+#choices button[aria-pressed=true] span{color:#ffcd73}
+#brief{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);width:min(760px,91%);background:linear-gradient(96deg,#e4cca3,#fff3d6 12%,#f4e5c4 90%,#e4cc9f);color:#3b2a1e;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:21px 27px;border-radius:3px;box-shadow:0 3px #ac9064,0 7px #493222,0 12px 18px #150a05aa}
+#brief h2{margin:5px 0 7px;font-size:27px}
+#shelfBrief,#sessionNote{font:15px/1.4 Georgia;max-width:480px}
+#begin,#previewNote{flex:none;background:#25483f;padding:14px 19px;color:#fff5dd;font-weight:bold}
+#begin:hover{background:#36655a}
+#previewNote{color:#74472b;background:none;font:italic bold 18px Georgia;padding:8px}
+@media(max-width:910px){header h1,header>svg{display:none}header{gap:5px}}
+@media(max-width:500px){#toShelf{padding:6px}#wireMenu span{display:none}header{gap:3px}.room input{width:48px}#mast{margin:18px 5%}#wordmark{font-size:20px}#choices b{font-size:14px;padding:5px 6px;border-width:2px}#choices span{font-size:10px;letter-spacing:0}#shelfTitle{top:15%}}
+@media(max-width:620px) and (min-height:600px){#brief{display:block;padding:16px 20px;bottom:4%}#brief h2{font-size:23px}#begin,#previewNote{width:100%;margin-top:12px;text-align:center;padding:10px}#shelfBrief{font-size:14px}}
+@media(max-height:680px){#brief{bottom:2%;padding:10px 15px;gap:8px}#brief h2{font-size:20px;margin:2px 0}#shelfBrief{font-size:13px}#shelfTitle{top:6%}#shelfTitle h2{font-size:26px}#mast{margin:10px 3%}#wordmark{font-size:18px}}
+@media(max-height:520px){#shelfTitle,#shelfMeta,#brief h2{display:none}#brief{font-size:12px}#begin{padding:9px}#choices b{font-size:13px;padding:4px}#choices span{margin:3px;padding:2px;font-size:10px}}
+.room b,.room.soil svg{display:none}.room.soil b{display:inline;font:13px Georgia;color:#ffe1a7}.soil input{accent-color:#77c7bd}
+#soilRead{display:flex;align-items:center;gap:7px;font:bold 12.5px monospace;font-variant-numeric:tabular-nums;background:#d9cfad;color:#264339;padding:7px 9px;margin-bottom:8px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#soilRead .ledDot{width:9px;height:9px;border-radius:50%;background:#6b6a5a;flex:none;box-shadow:inset 0 1px 2px #0005;transition:background-color 160ms ease,box-shadow 160ms ease}#soilRead.active .ledDot{background:#f59e1d;box-shadow:0 0 8px #ffa726}#soilRead.fault .ledDot{background:#b8452e}#irlMeta{font:bold 11px monospace;font-variant-numeric:tabular-nums;letter-spacing:.7px;color:#6c5236;margin:-4px 0 8px}#progress,#read,#shelfCount{font-variant-numeric:tabular-nums}#benchSnap{position:fixed;width:44px;height:44px;border-radius:50%;border:2.5px solid #ffdc82;pointer-events:none;opacity:0;transform:translate(-50%,-50%) scale(.7);z-index:11}#benchSnap.pop{animation:benchPop 280ms cubic-bezier(.23,1,.32,1) forwards}@keyframes benchPop{0%{opacity:.95;transform:translate(-50%,-50%) scale(.7)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.75)}}@media(max-width:770px){.hSep{display:none}}@media(prefers-reduced-motion:reduce){button,.room,.tool,#benchSnap.pop{transition:none;animation:none}}
+@media(max-width:460px){.room.soil b{font-size:11px}.room.soil{padding:5px 2px}.soil input{width:44px}}
+</style>
+<canvas id="game"></canvas><div id="shade"></div><div id="load">Setting up your workbench…</div>
+<div id=bench><header><button id=toShelf aria-label="Project shelf" title="Project shelf"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 12h18M8 4v8m8 0v8"/></svg><span>Shelf</span></button><svg aria-hidden="true" viewBox="0 0 56 48" class="bee"><g stroke="#273344" stroke-width="3" fill="#ffc25d"><path d="M18 12 13 5M38 12l5-7"/><circle cx="12" cy="5" r="3"/><circle cx="44" cy="5" r="3"/><rect x="4" y="18" width="48" height="15" rx="6" fill="#e5744b"/><rect x="9" y="10" width="38" height="32" rx="13"/><rect x="14" y="16" width="28" height="18" rx="8" fill="#273344"/><path d="M22 22v5m12-5v5" stroke="#fff7de" stroke-width="4"/><path d="M26 29q2 2 4 0" stroke="#fff7de" stroke-width="1.5" fill="none"/></g></svg><h1>Little Circuit</h1><div class="grow"></div>
+
+<button id="blueprintBtn" aria-label="Wiring blueprint" title="Wiring blueprint"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h3m-3 4h4m4-4h2m-2 4h2M11 9l5 4"/></svg><span>Blueprint</span></button><button id="wireMenu" aria-label="Wires" title="Wires"><svg viewBox="0 0 24 24"><path d="M5 9V5h4v4H5Zm2 0v6a4 4 0 0 0 8 0V9a2 2 0 0 1 4 0v5m-2 0h4v5h-4zM7 5V2m12 17v3"/></svg><span>Wires</span></button><button id="code" aria-label="Sketch"><svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg><span>Sketch</span></button><span class=hSep aria-hidden=true></span><button id="guideBtn" aria-pressed="false" aria-label="Peek next pins" title="Highlight next socket"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/></svg><span>Peek</span></button><button id="reset" title="Restart puzzle" aria-label="Restart puzzle"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8.3 8.3 0 1 1 1 6"/></svg></button><button id="mute" aria-pressed="false" aria-label="Mute sound" title="Toggle sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button><button id="info" aria-label="Controls and hints">?</button></header>
+<div id=selection hidden><strong id=selected></strong><button id=seatNow hidden>Seat on board</button><button id=inspect>Inspect</button><button id=clear aria-label="Clear selection">×</button></div>
+<div id="markers" hidden><div class=plugMarker id=mark0><span></span></div><div class=plugMarker id=mark1><span></span></div></div>
+<div id="guideMarkers" hidden><div class=guideMarker id=gMark0><span></span></div><div class=guideMarker id=gMark1><span></span></div></div>
+<div id="benchSnap" aria-hidden="true"></div>
+<div id="target" hidden><span id="pinName"></span></div>
+<section id="wires" hidden>
+<div class=row><label>Jumper<select id=lead aria-label="Jumper"></select></label><button id=closeWires aria-label="Close wires">×</button></div>
+<div id=controls><div class=row><label>End 1<select id=end0 aria-label="End 1"></select></label><label>End 2<select id=end1 aria-label="End 2"></select></label></div>
+<button id=returnWire>Return to inventory</button></div>
+<div id=trayTitle>Wire inventory <span id=count aria-live=polite></span></div><div id=stock></div>
+<p>Choose a color to add a wire. Drag the middle to bend or move it. Drag a plug to rewire it.</p></section>
+<footer><div class=tool><button id=undo disabled title="Undo move" aria-label="Undo move"><svg viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 0 12"/></svg></button><button id="home" title="Reset camera" aria-label="Reset camera"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="4"/></svg></button><button id=minus aria-label="Zoom out">−</button><button id=plus aria-label="Zoom in">＋</button></div><span><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M5 10h14M12 2v8"/></svg>Drag mat to orbit</span><span>Scroll to zoom</span><span>Drag parts or wires</span></footer>
+<div class="fieldDock"><section id="tester" aria-label="Live test bench">
+<div class="testLabel"><strong id="testAxis"></strong><span id="targetState"></span></div>
+<div id=soilRead hidden><span class=ledDot aria-hidden=true></span><span class="meterCell"><small id="inLabel"></small><strong id="soilText"></strong><em id="inElec" class="elecSub"></em></span>
+<span class="meterCell"><small id="outLabel"></small><strong id="liveDevice"></strong><em id="outElec" class="elecSub"></em></span></div><details id="scope"><summary>Serial monitor</summary><pre id=serialLog title="Serial Monitor · 9600 baud"></pre></details><div class="room"><b id=roomMin>Dry</b><svg viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></svg><input type="range" id="light" aria-label="Room brightness" min="0" max="100" ><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg><b id=roomMax>Wet</b></div><div id="presets" role="group" aria-label="Test conditions"></div>
+<div id="memoryRow"><span id="memoryValue" role="status">Keep this reading?</span><button id="hold" aria-pressed="false">Hold</button></div></section>
+<aside id=notebook aria-label="Notebook"><button id=fold aria-label="Collapse notebook" title="Collapse notebook (N)" aria-controls=pages aria-expanded=true><svg viewBox="0 0 24 24"><path d="m5 8 7 7 7-7"/></svg></button><div id=pages><label id=tag>Workbench</label><h2 id=subject>Workbench</h2><div id=irlMeta hidden></div><div id="jobNote"><nav id="flowSteps" aria-label="Project steps"></nav><div id="phaseLine"><span id="phase"></span><span id="tasks"></span></div><strong id="objective" aria-live="polite"></strong></div><div id=hint></div><button id="nextToolBtn" hidden></button><button id=action>Show hint</button></div></aside>
+<button id=unfold hidden aria-label="Open notebook" title="Open notebook (N)" aria-controls=pages aria-expanded=false><svg viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4m-4 5h4m-4 5h4m4-9h5m-5 4h5"/></svg>Notebook <strong id=progress></strong></button>
+</div>
+<div id=blocked hidden role=status>Space occupied</div>
+<div id=edit hidden><h2>Sketch.ino <span id="draftBadge" hidden>DRAFT</span></h2><small style="color:#ded0a3">Editable simulation</small>
+<pre><span id=servoSetup></span>int n = <span id=reader>analogRead(</span><select id=pin aria-label="Input pin"></select>);
+if (n <select id=op aria-label="Comparison"><option>&lt;</option><option>&gt;</option></select> <input type=number id=limit min=0 max=1023  aria-label="Threshold">) {
+  <span id=driveHigh></span>
+} else {
+  <span id=driveLow></span>
+}</pre><small style="color:#edc98d">Rule preview · sample readings</small>
+<div class=columns><span>Room</span><span>Input</span><span id=deviceName>LED</span><span>Goal</span></div>
+<div id=examples aria-live=polite></div>
+<div id=read></div><div class=row><button id=apply>Apply sketch</button><button id=cancel>Close</button></div></div>
+<div id=help hidden><h2>Bench controls</h2><ul class="helpList"><li><b>Camera:</b> Drag empty mat to orbit, scroll to zoom, right-drag to pan.</li><li><b>Components:</b> Drag parts onto their gold breadboard rings (<span id=partHelp></span>), or select a part to <b>Inspect</b> it up close.</li><li><b>Jumper wires:</b> Drag either plug to any socket (dropping on an occupied socket swaps plugs) or leave it loose on the mat. Drag a wire's middle to bend it, or open <b>Wires</b> to add/return jumpers.</li><li><b>Sketch &amp; Test:</b> Open <b>Sketch</b> to edit pin and threshold rules, then watch live ADC voltage, current, and Serial Monitor output react to the slider.</li><li><b>Shortcuts:</b> <code>N</code> folds the notebook · <code>Ctrl/Cmd+Z</code> undoes · <code>Esc</code> cancels or closes panels.</li></ul><button id=back>Back to bench</button></div>
+<div id=msg hidden></div><div id=tip hidden></div>
+</div>
+<main id=shelf hidden>
+<div id=mast><div id=wordmark><svg aria-hidden="true" viewBox="0 0 56 48" class="bee"><g stroke="#273344" stroke-width="3" fill="#ffc25d"><path d="M18 12 13 5M38 12l5-7"/><circle cx="12" cy="5" r="3"/><circle cx="44" cy="5" r="3"/><rect x="4" y="18" width="48" height="15" rx="6" fill="#e5744b"/><rect x="9" y="10" width="38" height="32" rx="13"/><rect x="14" y="16" width="28" height="18" rx="8" fill="#273344"/><path d="M22 22v5m12-5v5" stroke="#fff7de" stroke-width="4"/><path d="M26 29q2 2 4 0" stroke="#fff7de" stroke-width="1.5" fill="none"/></g></svg>Little Circuit</div><div id=shelfCount></div></div>
+<div id=shelfTitle><h2>Choose a project</h2></div>
+<nav id=choices aria-label="Inventions"></nav>
+<section id=brief aria-live=polite>
+<div><small id=shelfMeta></small><h2 id=shelfName></h2><div id=shelfBrief></div><button id="shelfDemo" aria-pressed="false"></button></div><div class="dispatch"><div class="modePick" role="group" aria-label="Build mode"><button id="modeIrl" aria-pressed="true" title="Place parts &amp; wire the breadboard from scratch">From scratch</button><button id="modeRepair" aria-pressed="false" title="Start with a pre-wired faulty circuit to diagnose">Quick repair</button></div><div id="modeHint"></div><div id=sessionNote hidden>Collection saved for this session only.</div>
+<button id=begin></button><div id=previewNote>Coming soon</div></div>
+</section>
+</main>
+<!--completion-->
+<script>/*SCRIPT*/</script></html>

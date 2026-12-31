@@ -1,0 +1,95 @@
+@font-face{font-family:Counter;src:url(data:font/woff2;base64,FONT_BYTES) format('woff2');font-weight:200 1000;font-display:swap}
+:root{--ink:#293746;--paper:#fff6de;--gold:#ffc462;--clay:#ad492c;--pen:2px solid var(--ink);--lift:0 3px var(--ink),0 6px 12px #32242130;--type:Counter,system-ui,sans-serif}
+body,button,select,#shelf *,#bench header *,#pages *,#tester button,#assembly h1,#assembly button,#finish h2,#finishStory{font-family:var(--type)}
+body{font-weight:650}
+#shade{background:radial-gradient(ellipse at 46% 48%,transparent 50%,#361b103d),linear-gradient(#2e1d1940,transparent 22%)}
+.browsing #shade{display:none}
+#shelf{background:linear-gradient(#1c302933,transparent 35%,transparent 60%,#31252472)}
+#mast{margin:0;padding:12px 3vw;background:var(--paper);border-bottom:var(--pen);position:relative}
+#mast:after{content:'';position:absolute;inset:100% 0 auto;height:10px;background:repeating-linear-gradient(105deg,#d56e43 0 21px,#ffe6b5 21px 42px);border-block:var(--pen)}
+#wordmark,#bench header h1{color:var(--ink);font-weight:1000;font-size:clamp(21px,2vw,32px);text-shadow:none;letter-spacing:-1.2px}
+#wordmark svg,#bench header>svg{width:1.55em;height:1.35em;filter:none}
+#shelfCount{color:var(--ink);font-size:14px;font-weight:900;border:var(--pen);padding:6px 15px;background:#c9e3d3;border-radius:30px}
+#shelfTitle{top:max(84px,11%);text-shadow:none}
+#shelfTitle div{display:none}
+#shelfTitle h2{display:inline-block;margin:0;background:var(--paper);color:var(--ink);font-size:clamp(21px,2vw,30px);font-weight:950;letter-spacing:-.7px;padding:5px 24px;border:var(--pen);border-radius:30px;box-shadow:var(--lift);transform:rotate(-1.5deg)}
+#choices b:before,#choices b:after,#brief:before,#brief:after,#notebook:before,#notebook:after,#repairSlip:before,#repairSlip:after{display:none}
+#choices button b,#choices button:hover b,#choices button[aria-pressed=true] b{color:var(--ink);border:var(--pen);background:var(--paper);font-size:clamp(14px,1.45vw,20px);font-weight:950;letter-spacing:-.3px;border-radius:13px;padding:6px 18px;box-shadow:var(--lift)}
+#choices button[aria-pressed=true] b{background:var(--gold);transform:rotate(-3deg) translateY(-4px)}
+#choices button span,#choices button[aria-pressed=true] span{background:var(--ink);color:var(--paper);padding:5px 10px 4px;border:0;border-radius:0 0 10px 10px;font:850 11px var(--type);letter-spacing:.6px;box-shadow:none}
+#choices button[aria-pressed=true] span:before{content:'✓ '}
+#choices button:not(.is-built) span{min-height:23px}
+#brief,#bench #notebook,#finish #repairSlip{background:var(--paper);border:var(--pen);border-radius:18px;box-shadow:var(--lift);color:var(--ink);text-shadow:none}
+#brief{bottom:4%;padding:18px 24px;width:min(865px,93%)}
+#shelfMeta,#pages #tag{font:950 12px var(--type);letter-spacing:1.1px;color:#9d4226}
+#brief h2,#pages #subject{font:1000 26px/1.1 var(--type);letter-spacing:-.7px;color:var(--ink)}
+#shelfBrief{font:700 16px/1.35 var(--type)}
+#brief .dispatch{border-color:#cebba0}
+#brief .modePick{background:#eee1c7;border:1px solid #cdb791;box-shadow:none;border-radius:12px;gap:4px;padding:3px}
+#brief .modePick button{background:none;color:var(--ink);font:850 14px var(--type);border-radius:9px;box-shadow:none}
+#brief .modePick button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#brief #begin,#bench #apply,#finish #nextMission,#assembly #finishBuild{background:var(--gold);color:var(--ink);font:950 17px var(--type);border:var(--pen);border-radius:12px;box-shadow:0 3px var(--ink);padding:9px 14px}
+#bench header{top:18px;gap:7px}
+#bench header h1{color:var(--paper);font-size:24px;text-shadow:0 2px 3px #21180f}
+#bench header>svg{width:44px;height:42px}
+#bench header button,#bench header #guideBtn,#bench header #code,#bench header #wireMenu,#bench header #blueprintBtn,#bench .tool,#bench #unfold,#bench #action,#tester #presets button,#tester #hold,#assemblyBar button,#finish .finishButtons button:not(#nextMission){color:var(--ink);background:var(--paper);border:var(--pen);border-radius:12px;box-shadow:0 3px var(--ink);font-weight:900;text-shadow:none}
+#bench header #guideBtn{background:var(--paper)}
+#bench header button:is(.on,[aria-pressed=true]),#tester #presets button[aria-pressed=true],#tester #hold[aria-pressed=true],#bench #action{background:var(--gold);color:var(--ink);text-decoration:none}
+#modeHint{font:700 12.5px/1.3 var(--type);color:#5d4636;margin-top:-2px}
+body.inspecting #tester,body.inspecting footer>span{display:none!important}
+.helpList{margin:10px 0 18px;padding-left:18px;display:grid;gap:7px;font:14px/1.45 var(--type)}
+.helpList code{background:#18242d;padding:1px 5px;border-radius:4px;font:12.5px monospace;color:#ffd88c}
+#bench footer .tool button{color:var(--ink);text-shadow:none}
+#bench footer>span{background:#243643df;border:0;border-radius:7px;padding:5px 9px;text-shadow:none}
+#tester{background:#afcfbf;color:var(--ink);border:var(--pen);border-radius:18px;box-shadow:var(--lift)}
+#tester .testLabel,#tester #memoryRow,#tester .room b{color:var(--ink);font:850 14px var(--type);letter-spacing:0}
+#tester #memoryRow{font-size:13px}
+#tester .room input{accent-color:#a64325}
+#tester #soilRead{color:#d9f9cf;background:#293e43;outline:0;border:var(--pen);border-radius:10px;box-shadow:none}
+#tester #soilRead.fault{background:#ffe4ae;color:#71341c}
+#tester #presets button{font-size:14px}
+#bench #notebook{width:278px;padding:16px 18px}
+#bench #notebook:before{display:block;content:'';position:absolute;inset:-8px auto auto 36%;height:15px;width:28%;border:0;background:#ffcf77cf;transform:rotate(-3deg);border-radius:1px;box-shadow:none}
+#pages{background:none}
+#pages #subject{font-size:24px}
+#pages #objective{color:var(--ink);font-size:17px;font-weight:900}
+#pages #hint{color:#414954;font:700 14px/1.35 var(--type)}
+#bench #fold{color:var(--ink);background:none;box-shadow:none;border:none}
+#bench #action{margin:2px 0 5px;background:#c7e3d6}
+#bench #nextToolBtn{width:100%;margin:0 0 5px;padding:7px 10px;background:var(--gold);color:var(--ink);border:var(--pen);border-radius:12px;box-shadow:0 3px var(--ink);font:900 13.5px var(--type)}
+#bench header button.nextCue{border-color:#d88a28;box-shadow:0 3px var(--ink),0 0 0 2px #ffcf70aa}
+#flowSteps{display:flex;flex-wrap:nowrap;gap:3px;margin:0 0 6px}
+.flowChip{flex:1 1 0;min-width:0;padding:3px 3px;border-radius:99px;border:1.5px solid #c5b18c;background:#f3e5c7;color:#6c5947;font:800 10px/1.1 var(--type);box-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.flowChip.done{background:#d4ebd9;border-color:#3a7d5c;color:#1e563c}
+.flowChip.current{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+#tester.pulse{animation:testerPulse 460ms ease}
+@keyframes testerPulse{0%,100%{transform:scale(1)}45%{transform:scale(1.025);box-shadow:0 0 0 4px #ffd479aa,var(--lift)}}
+@media(max-width:770px){#flowSteps{margin-bottom:4px;gap:3px}.flowChip{font-size:9.5px;padding:2px 4px}#bench #nextToolBtn{padding:6px 10px;font-size:13px;margin-bottom:4px}}
+@media(prefers-reduced-motion:reduce){#tester.pulse{animation:none}}
+#bench #edit,#bench #wires,#bench #help,#bench #selection,#assembly #taskCard,#assembly #tryProduct,#assembly #assemblyCue{background:#263845f7;color:#fff6de;border:2px solid #f9e3b9;border-radius:16px;box-shadow:var(--lift)}
+#assembly #modules button{border:2px solid #fce8bc80;border-radius:14px;font-weight:800;background:#19333933}
+#assembly #modules button.on{border-color:var(--gold);background:#ffb85333}
+#assemblyTitle h1,#finish #finishedName{font-weight:950;letter-spacing:-1px}
+#finish #finishStory{font-weight:700}
+@media(hover:hover) and (pointer:fine){#choices button:hover b,#bench header button:hover,#bench #action:hover,#tester #presets button:hover,#brief #begin:hover{filter:brightness(1.08);outline:2px solid #ffad48;outline-offset:2px}}
+@media(max-width:770px){#mast{padding:10px 4vw}#shelfCount{font-size:12px;padding:4px 9px}#shelfTitle{top:18%}#choices button b,#choices button:hover b,#choices button[aria-pressed=true] b{font-size:13px;padding:5px 7px}#choices button span,#choices button[aria-pressed=true] span{font-size:9px;padding:5px 6px}#brief{padding:12px 16px;bottom:3%}#brief h2{font-size:22px}#shelfBrief{font-size:14px}#bench header{gap:3px;top:8px}#bench #notebook{width:min(94vw,390px);padding:12px 16px 7px}#pages #subject{font-size:19px}#pages #hint{font-size:13px}#tester .testLabel{font-size:13px}#tester #memoryRow{font-size:12px}}
+@media(max-height:695px){#shelfTitle{display:none}#brief{padding-block:8px;bottom:2%}#shelfBrief{font-size:14px}#brief h2{font-size:20px}#bench #notebook{padding-block:10px}#pages{max-height:30dvh}}
+
+#shelf #shelfTitle h2{font-family:var(--type);font-weight:950}
+#assembly #tray{border:var(--pen);border-radius:16px;box-shadow:var(--lift);background:#c5e5d11a}
+#assembly #assemblyTrayTitle{background:var(--ink);color:var(--paper);border-radius:8px;font:900 13px var(--type);padding:4px 9px}
+#assembly #assemblyHint{font:750 15px/1.25 var(--type);text-shadow:none}
+#assembly #assemblyCue{padding:7px 12px}
+#assembly #modules button:is(:enabled,:disabled){white-space:normal;overflow-wrap:anywhere;line-height:1.12;box-shadow:none;border:2px solid #293746;background:linear-gradient(transparent 18%,#172b3830 46%,#1c2e3d 82%);padding:0 3px 5px;opacity:1;color:#fff6de}
+#assembly #modules button.locked{border-style:dashed;color:#eee8dc}
+#assembly #modules button:is(.on,:hover:enabled){border-color:var(--gold);box-shadow:0 0 0 1px var(--ink)}
+#assembly #modules button:disabled{background:#21483de6;color:#fff6de}
+@media(max-width:770px){#assembly #assemblyHint{font-size:12px}#assembly #assemblyCue{padding:4px 8px}#assembly #modules button:is(:enabled,:disabled){font-size:10px;padding:0 1px 3px}#shelfTitle{top:23%}}
+
+.trayHead{display:flex;align-items:center;justify-content:space-between;background:var(--ink);border-radius:10px}
+#assembly #trayToggle{padding:3px 10px;background:var(--paper);color:var(--ink);font:900 13px var(--type);border:var(--pen);border-radius:10px}
+#assembly #tray.stowed{height:auto;flex:none;margin-top:auto}
+#assembly .stowed :is(#modules,#assemblyTrack){display:none}
+#assembly #modules button:is(:enabled,:disabled){background:linear-gradient(#fff0d91f 0%,transparent 54%,#192939 78%);padding-bottom:7px;text-wrap:balance}
+#assembly #modules button:disabled{background:#21483de6}
+@media(orientation:portrait){#assembly:has(#tray.stowed:not([hidden])){justify-content:flex-end}#assembly #tray:not(.stowed){max-height:36dvh;margin-top:auto}#assembly #modules button:is(:enabled,:disabled){padding:0 2px 6px;line-height:1.12;background:linear-gradient(#fff4dc40,transparent 38%,#1e3443 71%)}#assembly #modules button:disabled{background:#21483de6}#assembly #assemblyTrayTitle{font-size:12px}}

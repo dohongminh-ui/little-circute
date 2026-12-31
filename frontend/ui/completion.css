@@ -1,0 +1,48 @@
+body.celebrating #bench{display:none}
+#finish{position:fixed;inset:0;display:grid;grid-template-columns:52% 48%;align-items:center;overflow:auto;background:linear-gradient(90deg,#100a0518 0%,#100a0542 45%,#100a05cc 60%,#100a05de 100%);animation:expose .42s ease-out}
+.finishScene{position:relative;align-self:stretch;text-align:center}
+#finishCaption{position:absolute;top:5%;width:100%;font:italic 22px Georgia;text-shadow:0 2px 10px #000,0 0 18px #000c}
+#replay{position:absolute;bottom:7%;left:50%;transform:translateX(-50%);white-space:nowrap}
+#replay svg{margin-right:5px;width:17px}
+#repairSlip{position:relative;justify-self:center;width:min(90%,445px);padding:clamp(20px,3vw,35px);color:#36291e;background:linear-gradient(98deg,#e1c79b,#fff1d1 10%,#f8e9c9 90%,#ebd3aa);border-radius:3px;box-shadow:0 3px #b49e77,0 6px #e6cda0,0 10px #674127,0 17px 40px #100905a8;animation:noteIn .62s ease-out both}
+.receiptTop,#finishRows div,.finishButtons,#kept{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.receiptTop,#kept{font:bold 12px monospace;text-transform:uppercase;letter-spacing:1.3px;color:#795337}
+.seal{border:2px solid #356853;color:#356853;padding:6px 8px;transform:rotate(-6deg);border-radius:4px;animation:stampIn 240ms .22s both}
+.seal.silent{animation:none;opacity:1}
+#finishedName{font:italic bold clamp(30px,3.7vw,46px) Georgia;letter-spacing:-1px;margin:14px 0 8px}
+#finishStory{font:17px/1.45 Georgia;margin:0 0 15px}
+#finishRule{font:15px/1.4 Arial;margin-bottom:12px}
+#finishRows div{border-top:1px solid #88683755;padding:10px 0;font:16px Georgia}
+#finishRows span{flex:1}#finishRows b{font: bold 14px monospace;flex:1;color:#31544c}
+#finishRows strong{flex:1.5;text-align:right;font-size:15px}
+#kept{padding:18px 0;color:#35604b;letter-spacing:.5px}
+.finishButtons button{font-weight:bold;font-size:14px;padding:12px 9px;flex:1;border:1px solid #88683777;color:#423024;background:#fff9e033;box-shadow:none}
+.finishButtons:has(#nextMission[hidden]) #viewShelf{background:#27564a;color:#fff4da}
+.finishButtons button:hover{filter:brightness(1.2);border-color:#422f21}
+@keyframes stampIn{from{opacity:0;transform:rotate(-6deg) scale(1.18)}70%{transform:rotate(-6deg) scale(.97)}to{opacity:1;transform:rotate(-6deg)}}
+@keyframes expose{from{opacity:.3}}
+@keyframes noteIn{from{opacity:.1;transform:translateY(18px) rotate(2deg)}}
+@media(max-width:720px) and (orientation:portrait){
+ #finish{grid-template-columns:1fr;grid-template-rows:43dvh auto;align-content:start;background:linear-gradient(transparent 30%,#140c08aa 60%);padding-bottom:25px}
+ #finishCaption{top:5%;font-size:17px}
+ #replay{bottom:8%;font-size:12px;padding:6px 11px}
+ #repairSlip{width:min(92%,435px);padding:18px 21px}
+ #finishedName{margin:3px 0;font-size:29px}
+ #finishStory,#finishRule{font-size:14px;margin-bottom:8px}
+ #finishRows div{padding:6px 0}#kept{padding:12px 0}
+}
+@media(max-height:545px){#repairSlip{padding:14px 17px;margin:18px auto}#finishStory,#finishRule{font-size:13px;margin:4px 0}#finishedName{font-size:25px;margin:5px 0}#finishRows div{padding:5px 0}#kept{padding:9px 0;font-size:10px}.finishButtons button{font-size:12px;padding:7px}.receiptTop{font-size:10px}}
+@media(prefers-reduced-motion:reduce){#finish,#repairSlip,.seal{animation:none}}
+#finishedName:focus{outline:none}
+#repairSlip{outline:4px double #896639;outline-offset:-16px;padding:30px;margin-block:20px}
+.receiptTop{flex-wrap:wrap;font-size:11px}
+.seal{border:3px double currentColor;letter-spacing:.4px;text-align:center;mix-blend-mode:multiply;margin:6px 0}
+.certificate{font:bold 12px/1.5 monospace;text-transform:uppercase;letter-spacing:1.6px;border-block:1px solid #886837;margin:12px 0;padding:6px 0;text-align:center}
+.finishButtons{flex-wrap:wrap}
+.finishButtons button{font-size:13px;padding:8px 5px}
+#nextMission{flex-basis:100%}
+@media(max-width:420px),(max-height:545px){
+  #repairSlip{padding:23px}
+  .receiptTop{gap:2px}
+  .certificate{font-size:11px;letter-spacing:.6px}
+}

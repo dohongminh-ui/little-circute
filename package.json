@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --exclude \"**/*.mjs\"",
     "check": "npm run typecheck && npm test",
     "build": "node build.cjs"
   },

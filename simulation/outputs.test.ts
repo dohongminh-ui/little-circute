@@ -1,5 +1,5 @@
 import { expect, test } from "vitest"
-import { nightLight, plantAlert, resolveOutputs, lamp } from "./index"
+import { nightLight, plantAlert, resolveOutputs, lamp } from "./index.ts"
 
 test.each([true,false])("LED state %s follows only its own pin", on => {
   expect(resolveOutputs(nightLight(), {D9:on})).toEqual({lamp:{on}})

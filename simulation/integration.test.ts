@@ -1,5 +1,5 @@
 import { expect, test } from "vitest"
-import { nightLight, plantAlert, sample, resolveOutputs } from "./index"
+import { nightLight, plantAlert, sample, resolveOutputs } from "./index.ts"
 import { rawMoisture, brightRoom } from "../shared/examples"
 
 test("alternating projects use the same API without retaining state", () => {
