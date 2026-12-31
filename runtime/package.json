@@ -4,6 +4,6 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-include=index.mjs --test-coverage-include=language/*.mjs --test-coverage-include=execution/*.mjs --test-coverage-include=hardware/*.mjs"
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=index.mjs --test-coverage-include=language/*.mjs --test-coverage-include=execution/*.mjs --test-coverage-include=hardware/*.mjs --test-coverage-include=adapters/*.mjs"
   }
 }

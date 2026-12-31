@@ -20,6 +20,16 @@ node runtime/examples/blink.mjs
 
 The [runtime API guide](docs/RUNTIME-API.md) explains board selection, stepping, virtual time, typed commands, serial output, worker fallback and manual host replies.
 
+## Replay the three project circuits
+
+Run the [fixture replay](examples/replay.mjs) from the repository root.
+
+```powershell
+node runtime/examples/replay.mjs
+```
+
+The [Arduino sketches](examples/projects.mjs) read the simulated sensors. Compare the commanded pin with the connected device in each table. Smart Bin shows the requested angle and leaves the shaft position unresolved. See the [simulation adapter guide](docs/SIMULATION.md) for a wiring experiment and integration limits.
+
 ## Check a complete sketch
 
 From the repository root, try this in PowerShell. Replace `ligth` with `light` and run it again.

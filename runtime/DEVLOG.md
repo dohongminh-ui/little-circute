@@ -1,5 +1,17 @@
 # Runtime development log
 
+## Milestone 6 · Simulation adapters and scenario replay
+
+**Owner** Lâm, Member 3 · **Starting revision** `1f19a7b` on `Lam`
+
+The [local adapter](adapters/simulation.mjs) connects the scheduled Uno to Member 2’s existing simulation functions. The [replay](examples/replay.mjs) runs Night Light, Plant Alert and Smart Bin without changing the game. The [guide](docs/SIMULATION.md) includes a wire repair and team handoff.
+
+Review found that null brightness could be coerced to darkness, invalid triggers could create channels, unrelated pull-ups could receive faults and short PWM pulses could disappear from conversion reports. Regression tests cover each case. The adapter and board share the distance key format and reading limits.
+
+All 120 runtime tests including 14 new adapter tests passed. The combined suite passed 212 tests, including the runtime suite. Runtime line coverage reached 99.70% and the adapter reached 100% lines and 96.04% branches. The frontend bundled in memory. Its existing module-type warning remains. No browser or physical-device test was performed.
+
+Codex assisted with implementation, review, tests and documentation. The shared fixtures and simulator are inherited team work. Each replay models one sensor and one output device. Servo angles and intermediate PWM remain commands pending team agreement on physical resolution. No dependencies, frontend, shared contracts or simulator files changed.
+
 ## Milestone 5 · Virtual hardware and scheduling
 
 **Owner** Lâm, Member 3 · **Starting revision** `2a84704` on `Lam`

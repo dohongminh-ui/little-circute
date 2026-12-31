@@ -1,5 +1,6 @@
 import { UNO_R3 } from '../../shared/contracts.mjs'
 import { SemanticError } from './semantic-errors.mjs'
+import { pwmPins } from '../hardware/uno.mjs'
 
 // Signatures describe the educational subset. Hardware behavior belongs to the runtime.
 function signature(name, dataType, minArgs, maxArgs = minArgs) {
@@ -37,10 +38,9 @@ const methods = [
 
 const digital = UNO_R3.digital.map(name => Number(name.slice(1)))
 const analog = UNO_R3.analog.flatMap((_, index) => [index, digital.length + index])
-const pwm = [3, 5, 6, 9, 10, 11]
 const pinsByCall = new Map([
   ['pinMode', [digital]], ['digitalWrite', [digital]], ['digitalRead', [digital]],
-  ['analogRead', [analog]], ['analogWrite', [pwm]], ['readCm', [digital, digital]],
+  ['analogRead', [analog]], ['analogWrite', [pwmPins]], ['readCm', [digital, digital]],
   ['Servo.attach', [digital]]
 ])
 

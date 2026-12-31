@@ -1,4 +1,5 @@
 import { FAULTS, UNO_R3 } from '../../shared/contracts.mjs'
+import { distanceKey, validReading } from './uno.mjs'
 
 /** The board owns commanded levels. Physical connectivity belongs to the simulator. */
 export class VirtualBoard {
@@ -35,10 +36,10 @@ export class VirtualBoard {
     switch (request.name) {
       case 'analogRead': {
         const alias = UNO_R3.analog[pin >= UNO_R3.digital.length ? pin - UNO_R3.digital.length : pin]
-        return this.read(this.inputs.analog?.[alias], n => Number.isInteger(n) && n >= 0 && n <= 1023)
+        return this.read(this.inputs.analog?.[alias], validReading.analog)
       }
       case 'readCm':
-        return this.read(this.inputs.distanceCm?.[key + ':D' + value], n => Number.isFinite(n) && n >= 0 && n <= 32767)
+        return this.read(this.inputs.distanceCm?.[distanceKey(key, 'D' + value)], validReading.distanceCm)
       case 'Servo.attach': {
         const previous = this.servos.get(request.receiver)
         if (previous && previous !== key) this.release(previous, timestamp, transitions)
@@ -57,7 +58,7 @@ export class VirtualBoard {
           this.fault = null
           return 1
         }
-        return this.read(channel, n => [false, true, 0, 1].includes(n))
+        return this.read(channel, validReading.digital)
       }
       case 'analogWrite':
         this.modes[key] = 'OUTPUT'

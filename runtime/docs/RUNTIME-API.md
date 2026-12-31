@@ -31,6 +31,8 @@ The board answers interpreter requests automatically. Use `getCapabilities()` to
 
 ### Local V2 fixture
 
+The [simulation adapter](SIMULATION.md) builds these snapshots from a wired circuit and replays timestamped scenarios through the same scheduled runtime.
+
 Use complete snapshots with `setInputs(sample)`. Omitted timestamp means now. The last snapshot at a timestamp wins. Past or invalid timestamps and new entries beyond 1,024 queued instants return false. Omitted powered means true. A powered-down board releases commands. Restoring power reruns setup and restarts the 32-bit millis counter while scenario time continues.
 
 Analog keys A0–A5 take integer values 0–1023. Digital keys D0–D13 take booleans or 0/1. An absent INPUT_PULLUP signal reads HIGH. An explicit channel fault takes priority. Missing readings suspend the current call with PIN_MISMATCH. Supply a channel like `{value:null, fault:'SENSOR_POWER_MISSING'}` to retain a specific fault. The proposed Little Circuit helper `readCm(7,8)` consumes `distanceCm: { 'D7:D8': { value: 10 } }`.
