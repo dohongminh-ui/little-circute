@@ -26,6 +26,7 @@ export class Interpreter {
     this.functions = new Map(program.body.filter(n => n.type === 'FunctionDeclaration').map(n => [n.name, n]))
     this.globals = new Map()
     this.constants = arduinoSymbols()
+    this.strings = new Map()
     this.scopes = [this.globals]
     this.statics = new Map()
     this.frames = []
@@ -212,7 +213,10 @@ export class Interpreter {
   *expression(node) {
     switch (node.type) {
       case 'Literal':
-        if (node.kind === 'STRING') return { dataType: 'string', constant: decodeQuoted(node.raw) }
+        if (node.kind === 'STRING') {
+          if (!this.strings.has(node)) this.strings.set(node, decodeQuoted(node.raw))
+          return { dataType: 'string', constant: this.strings.get(node) }
+        }
         return literal(node)
       case 'CallExpression': {
         const args = []

@@ -12,7 +12,13 @@ From the repository root, run the [counter demo](examples/counter.mjs) to see se
 node runtime/examples/counter.mjs
 ```
 
-The [runtime API guide](docs/RUNTIME-API.md) explains stepping, variable inspection, execution limits and how to answer board requests. The current interpreter runs under explicit host control. Hardware and timing calls suspend until answered.
+Run [Blink](examples/blink.mjs) to see the virtual Uno switch D13 every second of simulated time.
+
+```powershell
+node runtime/examples/blink.mjs
+```
+
+The [runtime API guide](docs/RUNTIME-API.md) explains board selection, stepping, virtual time, typed commands, serial output, worker fallback and manual host replies.
 
 ## Check a complete sketch
 
@@ -40,7 +46,7 @@ Run this from the same directory to see how the parser groups those tokens.
 node --input-type=module -e "import { parse } from './runtime/language/parser.mjs'; console.dir(parse('int light = analogRead(A0);'), { depth: null })"
 ```
 
-See the [language guide](docs/LANGUAGE-SPEC.md) for source spans, syntax trees and semantic diagnostics. The analyzer inspects source without executing it. Virtual hardware, scheduling, Code Lab and the AVR engine remain planned work.
+See the [language guide](docs/LANGUAGE-SPEC.md) for source spans, syntax trees and semantic diagnostics. The analyzer inspects source without executing it. Code Lab and the AVR engine remain planned work.
 
 ## Run the tests
 

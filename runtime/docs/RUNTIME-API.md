@@ -1,8 +1,60 @@
-# Milestone 4 · Running a sketch
+# Running a sketch
 
 Use [createRuntime](../execution/runtime.mjs) from the public [runtime entry point](../index.mjs). Each instance owns its variables, random seed, call frames and pending request. No background timer or worker starts. The existing V1 functions remain available.
 
-## Run one iteration
+## Virtual Uno · Milestone 5
+
+```js
+import { createRuntime } from './runtime/index.mjs'
+
+const r = createRuntime({ board: 'uno-r3' })
+const result = r.compile(`
+  void setup() { pinMode(9, OUTPUT); }
+  void loop() { digitalWrite(9, analogRead(A0) > 600); delay(100); }
+`)
+if (!result.success) throw Error(result.diagnostics[0].message)
+r.setInputs({ analog: { A0: { value: 600 } } })
+r.setInputs({ timestamp: 100, analog: { A0: { value: 601 } } })
+console.log(r.start().outputs.D9)         // digital, false
+console.log(r.tick(150).transitions)      // D9 goes HIGH at 100 ms
+```
+
+The board answers interpreter requests automatically. Use `getCapabilities()` to inspect the profile. Upload with compile followed by start. A successful compile resets time, outputs, globals and queued future samples. It retains the current environment and bounded serial history, marking a restart after a run. Invalid edits preserve execution. Starting again after stop also resets. Reset leaves the sketch ready.
+
+### Scheduling and inspection
+
+- `start()` runs the first slice at time zero. `tick(ms)` adds nonnegative whole milliseconds to the requested target. Consume transitions and serial after every call. When reason is budget, yield to the host and continue with `tick(0)` or `runSlice()`, even if remainingMs is zero. A slice can end in an expression or before serving a request.
+- `getTime()` returns the scenario timestamp. The scheduler visits inputs before wakes at the same instant. It allows 256 interpreter operations per virtual millisecond and spaces loop starts at least one millisecond apart. Delays jump to a deadline when possible. These educational timing choices make replay deterministic. CPU cycles and transmission speeds are outside this model.
+- `pause()` freezes the clock. Resume and tick to proceed. Explicit `step()` and `stepLoop()` pause after one statement or loop, subject to the slice budget. They can cross the automatic scheduling interval. Resume and advance time to cross a sketch delay. A failed read needs a corrected sample. `setActive(false)` suspends a project independently of pause. The host should reactivate with true and discard elapsed wall time.
+- Read `getExecutionState()`, `getCurrentLocation()`, `getVariables()` and `getPinStates()` for snapshots. A tick reports timestamp, wake, powered, fault, modes, outputs and changed commands. A release has mode `released` and value null in the transition list. The pin disappears from outputs.
+- `getSerialOutput()` returns retained lines with timestamp and text. The serial field on a tick contains newly retained lines. Inspect serialPartial for unfinished text. Configure maxSerialLines (1,000) and maxLineLength (2,048 characters). Extra characters are discarded. Serial.begin accepts positive whole-number rates. Output bytes consume slice budget. One print is atomic.
+
+### Local V2 fixture
+
+Use complete snapshots with `setInputs(sample)`. Omitted timestamp means now. The last snapshot at a timestamp wins. Past or invalid timestamps and new entries beyond 1,024 queued instants return false. Omitted powered means true. A powered-down board releases commands. Restoring power reruns setup and restarts the 32-bit millis counter while scenario time continues.
+
+Analog keys A0–A5 take integer values 0–1023. Digital keys D0–D13 take booleans or 0/1. An absent INPUT_PULLUP signal reads HIGH. An explicit channel fault takes priority. Missing readings suspend the current call with PIN_MISMATCH. Supply a channel like `{value:null, fault:'SENSOR_POWER_MISSING'}` to retain a specific fault. The proposed Little Circuit helper `readCm(7,8)` consumes `distanceCm: { 'D7:D8': { value: 10 } }`.
+
+Digital commands carry booleans, PWM commands 0–255 and Servo commands 0–180 degrees. An open output path can report a board fault while commands continue. Physical connectivity, shaft travel and scoring belong to the simulator and frontend. Keep typed objects away from the V1 boolean resolver. The distance payload and release events need team agreement.
+
+### Worker client
+
+```js
+import { createRuntimeClient } from './runtime/execution/client.mjs'
+const client = createRuntimeClient({ board: 'uno-r3' })
+try {
+  const upload = await client.call('compile', 'void setup(){} void loop(){delay(10);}')
+  if (upload.success) console.log(await client.call('start'), client.mode)
+} finally {
+  client.close()
+}
+```
+
+Send one call at a time. The client uses a module worker when available. Startup failure selects the synchronous fallback behind the same asynchronous API. A later worker crash closes the client. Close the old client when replacing a project to release resources.
+
+**Experiment.** In [Blink](../examples/blink.mjs), change both delays to 250 ms. The 500 ms samples now all read HIGH. Inspect each tick’s transitions to see the intervening LOW. For the demo, explain that the virtual board visits deadlines between screen updates, so a slow display can miss changes the runtime still records.
+
+## Manual host · Milestone 4
 
 ```js
 import { createRuntime } from './runtime/index.mjs'
@@ -36,7 +88,7 @@ Execution methods also return `operations` for the current call and a stop `reas
 
 ## Respond to a hardware request
 
-The interpreter stops at board I/O, timing, Serial and Servo calls. Milestone 5 will provide pin and time models. For now a test host can supply a sample and inspect the output command.
+Without a board option, the interpreter stops at board I/O, timing, Serial and Servo calls. A test host can supply a sample and inspect the output command.
 
 ```js
 import { createRuntime } from './runtime/index.mjs'

@@ -1,12 +1,14 @@
 import { analyze } from '../language/analyzer.mjs'
 import { SemanticError } from '../language/semantic-errors.mjs'
 import { Interpreter } from './interpreter.mjs'
+import { schedule } from './scheduler.mjs'
 
 /**
- * Build an isolated, manually driven interpreter for the Uno subset.
+ * Build an isolated interpreter. Supply the Uno board to schedule device calls automatically.
  * @param {{operationsPerSlice?:number, maxCallDepth?:number, maxStorageBytes?:number,
  *   maxSourceBytes?:number, maxTokens?:number, maxDepth?:number, maxNodes?:number,
- *   maxArrayLength?:number}} [options]
+ *   maxArrayLength?:number, board?:'uno-r3'|{id:string}, maxSerialLines?:number,
+ *   maxLineLength?:number}} [options]
  * @returns {object} Lifecycle, stepping, inspection and host-response methods.
  */
 export function createRuntime(options = {}) {
@@ -56,13 +58,13 @@ export function createRuntime(options = {}) {
     return state()
   }
 
-  function runUntil(goal) {
+  function runUntil(goal, limit = operationsPerSlice) {
     if (pending || (status !== 'running' && !(goal && status === 'paused'))) return state()
     let operations = 0
     let reason = 'budget'
     const cycles = machine.cycles
     try {
-      while (operations < operationsPerSlice) {
+      while (operations < limit) {
         operations++
         const event = machine.advance()
         if (!event) continue
@@ -92,7 +94,7 @@ export function createRuntime(options = {}) {
     return state(reason, operations)
   }
 
-  return {
+  const driver = {
     compile(source) {
       const result = analyze(source, options)
       if (result.valid) {
@@ -106,7 +108,7 @@ export function createRuntime(options = {}) {
       machine = new Interpreter(program, { maxCallDepth, maxStorageBytes })
       phase = 'setup'
       status = 'running'
-      return runUntil('setup')
+      return options.board === undefined ? runUntil('setup') : state()
     },
     runSlice: () => runUntil(null),
     stepLoop: () => runUntil('loop'),
@@ -133,4 +135,5 @@ export function createRuntime(options = {}) {
     getExecutionState: () => state(),
     getVariables: () => machine?.variables() ?? {}
   }
+  return options.board === undefined ? driver : schedule(driver, options, runUntil, operationsPerSlice)
 }

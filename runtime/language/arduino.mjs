@@ -46,6 +46,9 @@ const pinsByCall = new Map([
 
 /** Check static Uno capabilities only. The electronics simulator owns connectivity. */
 export function checkHardware(name, nodes, args) {
+  if (name === 'Serial.begin' && (args[0].dataType === 'float' || args[0].constant <= 0)) {
+    throw new SemanticError(nodes[0], 'E_BAUD', 'Choose a positive whole-number baud rate.')
+  }
   const pins = pinsByCall.get(name) ?? []
   pins.forEach((allowed, i) => {
     if (args[i].dataType === 'float') {

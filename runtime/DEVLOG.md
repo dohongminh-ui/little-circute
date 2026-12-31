@@ -1,5 +1,25 @@
 # Runtime development log
 
+## Milestone 5 · Virtual hardware and scheduling
+
+**Owner** Lâm, Member 3 · **Starting revision** `2a84704` on `Lam`
+
+Select the virtual Uno to drive interpreter requests automatically. [Blink](examples/blink.mjs) demonstrates delays, and the [API guide](docs/RUNTIME-API.md) covers timestamped snapshots, stepping, pause, power loss, worker startup and the manual driver. The [board tests](tests/hardware.test.mjs) exercise Night Light, Plant Alert and Smart Bin independently of the live game.
+
+Review exposed a lost power sample during upload, a double loop after setup delay, stepping stuck at an automatic wake, and missing warnings during polling. A power-cycle trace also showed silent deletion of outputs. Pin releases now produce explicit events. Queue capacity is checked before copying. Serial flooding previously did unbounded work per slice. The runtime charges bytes, overwrites old lines in a ring and caches decoded string literals per interpreter.
+
+Node v26.13.1 on an AMD Ryzen 7 7735HS passed 106 runtime tests including 22 new hardware and worker tests, and 198 combined JavaScript tests including the runtime. Runtime coverage was 99.68% lines and 98.82% branches. The frontend bundled in memory. Its existing module-type warning remains.
+
+Local synchronous timings in milliseconds for 100 calls after 10 warm-ups follow. Night Light read A0 at 854 and drove D9 every 10 ms. The flood repeatedly printed a string of 30,000 escaped newlines in setup. The measurements exclude UI and worker messaging.
+
+| Call | 95th percentile | Maximum |
+| --- | ---: | ---: |
+| Compile Night Light | 0.305 | 0.625 |
+| Advance Night Light by 16 ms | 0.233 | 0.559 |
+| One bounded serial flood slice | 1.707 | 2.092 |
+
+Codex assisted with implementation, tests, review and documentation under Lâm’s approved plan. The team’s V1 game, simulator and shared contracts are unchanged. Worker tests used Node worker threads and simulated startup failures. Browser integration, physical devices and UI timing remain unverified. Confirm the proposed distance channel, release events and typed output resolver with Member 2 before game integration.
+
 ## Milestone 4 · Resumable interpreter
 
 **Owner** Lâm, Member 3 · **Starting revision** `ccc8ea8` on `Lam`
