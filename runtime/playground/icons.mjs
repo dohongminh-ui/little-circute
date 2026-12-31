@@ -1,4 +1,8 @@
 const paths = {
+  wave:'M2 12h5l3-8 4 16 3-8h5',
+  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  tune:'M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11M9 4h4v4H9zM14 10h4v4h-4zM6 16h4v4H6z',
+  book:'M4 3h16v18H4zM8 3v18M11 8h6m-6 4h5',
   open:'M2 19V5h8l3 3h8v3M2 19l3-8h18l-3 8Z',
   download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
   help:'M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.01',

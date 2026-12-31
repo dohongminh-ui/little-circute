@@ -1,5 +1,17 @@
 # Runtime development log
 
+## Milestone 8 · Code Lab 1.5
+
+**Owner** Lâm, Member 3 · **Starting revision** `dd634dd` on `Lam`
+
+[Open Code Lab](playground/dist/index.html) or follow the [moving average demonstration](docs/CODE-LAB.md). The searchable example browser includes ten lessons with editable copies. The sketchbook keeps named drafts and suspends inactive sessions. Configure assigns sensor and output pins. The Serial Plotter displays measured samples with time windows, scale, threshold, cursor inspection, Hold and CSV export. The version 2 project format includes wiring and lesson settings. Older compatible files and the 1.0 recovery slot migrate locally.
+
+Review identified inconsistent pin conflict validation, lost undo history and a plot that could mix readings from consecutive runs. Shared validation and per-sketch editor and plot state now cover those cases. Regression tests also verify a paused clock and held plot across sketch changes, independent duplicated drafts, and a custom wiring round trip without overwriting the original.
+
+Node passed 125 runtime tests and 217 combined JavaScript tests including the runtime suite. Core line coverage was 99.70% and excludes the UI. All 16 offline Playwright tests passed in both Chrome and Edge on one Windows machine. Layout checks included 320–1280 px widths. The existing frontend module-type warning remains. A second physical device and other browser engines remain unverified.
+
+Codex assisted with implementation, review, tests and documentation under Lâm’s approved plan. No new dependencies or edits outside runtime. The fixture models commands. It does not simulate physical travel or replace the game. Export each project separately for portability. Browser storage is limited and transient sessions end when the page closes.
+
 ## Milestone 7 · Code Lab 1.0
 
 **Owner** Lâm, Member 3 · **Starting revision** `6624483` on `Lam`

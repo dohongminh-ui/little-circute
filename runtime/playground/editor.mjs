@@ -37,7 +37,7 @@ const colors = HighlightStyle.define([
 
 /** Mount the offline C++ editor and expose draft and diagnostic controls. */
 export function createEditor(parent,doc,onChange) {
-  const view = new EditorView({parent,doc,extensions:[
+  const extensions=[
     basicSetup,cpp(),line,syntaxHighlighting(colors),EditorView.darkTheme.of(true),
     EditorState.tabSize.of(2), keymap.of([indentWithTab]),
     EditorView.contentAttributes.of({'aria-label':'Arduino sketch'}),
@@ -54,7 +54,8 @@ export function createEditor(parent,doc,onChange) {
         document.querySelector('#cursor').textContent = 'Ln '+row.number+'   Col '+(pos-row.from+1)
       }
     })
-  ]})
+  ]
+  const view = new EditorView({parent,doc,extensions})
   let marked = null
   function mark(location,scroll=false) {
     const pos = location?.start ?? null
@@ -66,8 +67,10 @@ export function createEditor(parent,doc,onChange) {
   }
   return {
     source:()=>view.state.doc.toString(),
-    replace(text) {
-      view.dispatch({changes:{from:0,to:view.state.doc.length,insert:text},selection:{anchor:0}})
+    snapshot:()=>view.state,
+    replace(text,saved) {
+      marked=null
+      view.setState(saved ?? EditorState.create({doc:text,extensions}))
     },
     diagnose(issues) {
       view.dispatch(setDiagnostics(view.state,issues.map(d=>({

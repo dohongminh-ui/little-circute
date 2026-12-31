@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Little Circuit — Code Lab</title>
+<title>Little Circuit — Code Lab 1.5</title>
 <style>/* styles */</style>
 </head>
 <body>
@@ -32,15 +32,19 @@
 <main>
   <section id="code" aria-label="Sketch editor">
     <div class="bar"><span class="filename" data-icon="code"><select id="example" aria-label="Sketch"></select></span>
+      <button id="library" data-icon="book" aria-label="Sketchbook"><span>Sketchbook</span></button>
+      <button id="examples" data-icon="grid" aria-label="Examples"><span>Examples</span></button>
       <span class="spacer"></span><button id="smaller" aria-label="Smaller font">A−</button><button id="larger" aria-label="Larger font">A+</button>
       <button id="toggleBench" data-icon="panel" aria-label="Toggle bench"></button>
     </div>
+    <div id="lesson" hidden></div>
     <div id="editor"></div>
-    <div class="info"><span id="message" role="status">Ready to run</span><span class="spacer"></span><span id="cursor"></span></div>
+    <div class="info"><span id="message" role="status">Ready to run</span><span class="spacer"></span><span id="cursor"></span><button id="viewMode">Advanced</button></div>
   </section>
   <section id="console" aria-label="Console">
     <div class="bar tabs">
       <button data-tab="serial" data-icon="terminal">Serial Monitor</button>
+      <button data-tab="plot" data-icon="wave">Plotter</button>
       <button data-tab="variables">Variables</button><button data-tab="pins">Pins</button>
       <button data-tab="issues">Problems</button>
       <span class="spacer"></span>
@@ -49,9 +53,20 @@
     </div>
     <div class="pane" id="serial"></div><div class="pane" id="variables" hidden></div>
     <div class="pane" id="pins" hidden></div><div class="pane" id="issues" hidden></div>
+    <div id="plot" class="pane" hidden>
+      <div class="plotControls">
+        <button id="hold">Hold</button>
+        <select id="window" aria-label="Time window"><option value="0">All time</option><option value="5">5 sec</option><option value="15">15 sec</option><option value="60">60 sec</option></select>
+        <select id="scale" aria-label="Y scale"><option value="0">Auto Y</option><option value="255">0–255</option><option value="1023">0–1023</option></select>
+        <input id="threshold" type="number" aria-label="Threshold guide" placeholder="Guide">
+        <button id="csv" title="Export visible readings">CSV</button>
+      </div>
+      <div id="legend"></div>
+      <canvas id="chart" tabindex="0" aria-label="Serial plot. Use left and right arrows to inspect samples." aria-describedby="legend"></canvas>
+    </div>
   </section>
   <aside id="bench">
-    <div class="bar"><strong data-icon="chip">Virtual bench</strong><span class="spacer"></span><span class="boardname">UNO R3</span></div>
+    <div class="bar"><strong data-icon="chip">Virtual bench</strong><span class="spacer"></span><button id="configure" data-icon="tune">Configure</button></div>
     <div id="scene"></div>
     <div class="instruments">
       <div class="caption">Sensors</div>
@@ -73,8 +88,26 @@
 <dialog id="guide"><form method="dialog"><button>Close</button></form><h2>Little Circuit · Code Lab</h2>
 <p>Run uploads your sketch to a virtual Uno. Verify checks the draft without replacing the current program. Pause freezes time. Step completes a statement, including its delay. Reset clears the board. Stop ends execution.</p>
 <p>Use Ctrl / Cmd + F to find or replace, Ctrl + Space for completions and Escape then Tab to leave the editor. Select a sketch name for examples. Export a copy before clearing browser data.</p>
-<p>The drawing is a simplified fixture. Choose a channel and drag its slider to change the reading. LED brightness follows digital or PWM commands. Servo shows the requested angle. Distance uses D7 and D8. Pin assignments and readings are independent of the live game.</p>
+<p>Sketchbook keeps your drafts separate. Examples opens a fresh guided copy. Switch between Beginner and Advanced below the editor. Only drafts and component settings survive a reload. Export your work before leaving if storage is blocked.</p>
+<p>The drawing is a simplified fixture. Choose a channel and drag its slider to change the reading. Configure assigns pins. Distance defaults to D7 and D8. LED brightness follows digital or PWM commands. Servo shows the requested angle.</p>
+<p>Plotter reads numeric lines such as Light:854, Dial:512. Hold freezes the display. Select Live to catch up. Move the pointer or use the arrow keys on the graph to inspect samples. CSV exports the visible window.</p>
 <p id="engine"></p><details><summary>Local dependencies and licenses</summary><pre><!-- licenses --></pre></details></dialog>
 <dialog id="download"><form method="dialog"><h2>Export sketch</h2><button value="ino">Arduino .ino</button> <button value="lclab">Project .lclab</button> <button value="cancel">Cancel</button></form></dialog>
+<dialog id="book" class="workshop" aria-label="Sketchbook">
+  <form method="dialog"><button>Close</button></form><h2>Sketchbook</h2>
+  <div class="actions"><button data-action="New">New</button><button data-action="Rename">Rename</button><button data-action="Duplicate">Duplicate</button></div>
+  <form id="nameForm" hidden><label>Sketch name <input id="sketchName" maxlength="100" required></label><button id="applyName"></button><p id="nameError" role="alert"></p></form>
+  <h3>My sketches</h3><div id="names"></div>
+</dialog>
+<dialog id="connections" class="workshop" aria-label="Configure components">
+  <form method="dialog"><button>Cancel</button></form><h2>Configure bench</h2>
+  <p>Assign each component a unique Uno pin. A disconnected sensor leaves its read waiting. PWM works on D3, D5, D6, D9, D10 and D11.</p>
+  <div id="wires"></div><p id="wireError" role="alert"></p><button id="connect">Apply connections</button>
+</dialog>
+<dialog id="catalog" class="workshop" aria-label="Example browser">
+  <form method="dialog"><button>Close</button></form><h2>Examples</h2>
+  <input type="search" id="findLesson" placeholder="Search examples and topics" aria-label="Search examples">
+  <div id="cards"></div>
+</dialog>
 <script>/* app */</script>
 </body></html>

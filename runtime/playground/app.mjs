@@ -3,35 +3,36 @@ import { analyze } from '../language/analyzer.mjs'
 import { createEditor } from './editor.mjs'
 import { icon } from './icons.mjs'
 import { drawing } from './bench.mjs'
-import { channels, pins, sketches, inputs, preset, validate } from './projects.mjs'
+import { plotter } from './plotter.mjs'
+import { sockets, optionsFor, lessons, pinConflict, channels, pins, sketches, inputs, preset, validate } from './projects.mjs'
+import { restore, persist, availableName, sketchbook } from './library.mjs'
 
 const $ = id=>document.getElementById(id)
 const all = selector=>[...document.querySelectorAll(selector)]
 const show = (id,text)=>{ if ($(id).textContent!==text) $(id).textContent=text }
 const message = text=>show('message',text)
-const key = 'little-circuit.lab.v1'
-let project = preset('Night Light')
-try {
-  const saved = localStorage.getItem(key)
-  if (saved) project=validate(JSON.parse(saved))
-  show('saved',saved?'Saved locally':'Local sketch')
-} catch { show('saved','Export to save') }
+const {drafts,current}=restore()
+let project=current
+const sessions=new Map()
+const editorStates=new WeakMap()
+show('saved','Local sketch')
 function save() {
   try { validate(project) } catch {
     show('saved','Unsaved · 64 KiB limit')
     return
   }
   try {
-    localStorage.setItem(key,JSON.stringify(project))
+    persist(drafts,project.name)
     show('saved','Saved locally')
   } catch { show('saved','Export to save') }
 }
 
-const client = createRuntimeClient({board:'uno-r3'},()=>{
+const makeClient = ()=>createRuntimeClient({board:'uno-r3'},()=>{
   const url=URL.createObjectURL(new Blob([LAB_WORKER],{type:'text/javascript'}))
   try { return new Worker(url) } finally { URL.revokeObjectURL(url) }
 })
-const call = client.call
+let client=makeClient()
+const call=(...args)=>client.call(...args)
 let state = {timestamp:0,outputs:{},modes:{},status:'idle'}
 let live = null, running = false, editing, font = 15
 const editor = createEditor($('editor'),project.source,text=>{
@@ -44,10 +45,48 @@ const editor = createEditor($('editor'),project.source,text=>{
 $('scene').innerHTML=drawing
 for (const rate of [0.1,0.5,1,2,5,10]) $('speed').add(new Option(rate+'×',rate,false,rate===1))
 for (const id of ['servoPin','ledPin']) for (const pin of pins) $(id).add(new Option(pin,pin))
-for (const [pin,[name]] of Object.entries(channels)) $('channel').add(new Option(name+' · '+pin,pin))
+const components={...sockets,led:'LED',servo:'Servo'}
+$('configure').onclick=()=>{
+  $('wires').replaceChildren()
+  show('wireError','')
+  for (const [key,name] of Object.entries(components)) {
+    const label=document.createElement('label')
+    label.textContent=name
+    const control=document.createElement('select')
+    control.id='wire-'+key
+    if (key in sockets) control.add(new Option('Disconnected',''))
+    for (const pin of optionsFor(key)) control.add(new Option(pin,pin))
+    control.value=project.wiring[key] ?? project[key]
+    label.append(control)
+    $('wires').append(label)
+  }
+  $('connections').showModal()
+}
+$('connect').onclick=()=>{
+  const next=structuredClone(project)
+  for (const key of Object.keys(components)) {
+    const pin=$('wire-'+key).value
+    if (key in sockets) next.wiring[key]=pin
+    else next[key]=pin
+  }
+  const conflict=pinConflict(next)
+  if (conflict) return show('wireError',conflict)
+  pinWarning=null
+  Object.assign(project,next)
+  dirty=true
+  setupControls()
+  outputs()
+  save()
+  $('connections').close()
+}
 function setupControls() {
+  showLesson()
+  $('channel').replaceChildren()
+  for (const [pin,[name]] of Object.entries(channels)) {
+    $('channel').add(new Option(name+' · '+(project.wiring[pin]||'Off'),pin))
+  }
   $('example').replaceChildren()
-  for (const name of new Set([...Object.keys(sketches),project.name])) {
+  for (const name of new Set([...drafts.keys(),...Object.keys(sketches)])) {
     $('example').add(new Option(name+'.ino',name))
   }
   $('example').value=project.name
@@ -66,8 +105,9 @@ function sensor() {
   show('min',max===1?'LOW':'0')
   show('max',max===1?'HIGH':String(max))
   show('reading',max===1?(value?'HIGH':'LOW'):String(value)+(pin==='D8'?' cm':''))
-  show('sensorLabel',pin)
+  show('sensorLabel',project.wiring[pin]||'—')
 }
+let pinWarning=null
 function outputs() {
   const led=state.outputs[project.led], servo=state.outputs[project.servo]
   const level=led?.mode==='pwm'?led.value/255:led?.mode==='digital'?Number(led.value):0
@@ -76,12 +116,12 @@ function outputs() {
   show('ledLabel',project.led)
   $('halo').style.opacity=level
   document.querySelector('.meter div').style.width=level*100+'%'
-  const input=['D2','D4','D7','D8'].find(pin=>[project.led,project.servo].includes(pin) || state.outputs[pin])
-  const conflict=project.led===project.servo || led?.mode==='servo' || (servo && servo.mode!=='servo')
-  show('notice',input?'Pin conflict · '+input+' is reserved for a sensor':
+  const input=Object.values(project.wiring).find(pin=>pin && state.outputs[pin])
+  const conflict=led?.mode==='servo' || (servo && servo.mode!=='servo')
+  show('notice',pinWarning ?? (input?'Pin conflict · '+input+' is reserved for a sensor':
     conflict?'Output conflict · choose separate matching pins':
     state.fault?'Waiting for '+state.request?.name+' · '+state.fault:
-    state.warning?.message || 'Simplified fixture · commanded outputs')
+    state.warning?.message || 'Simplified fixture · commanded outputs'))
 }
 let dirty=true
 $('sensor').oninput=()=>{
@@ -92,6 +132,12 @@ $('sensor').oninput=()=>{
 $('sensor').onchange=save
 $('channel').onchange=e=>{project.sensor=e.target.value;sensor();save()}
 for (const name of ['led','servo']) $(name+'Pin').onchange=e=>{
+  pinWarning=pinConflict({...project,[name]:e.target.value})
+  if (pinWarning) {
+    e.target.value=project[name]
+    outputs()
+    return
+  }
   project[name]=e.target.value
   outputs()
   save()
@@ -103,6 +149,7 @@ function mobile(view) {
 }
 for (const b of all('#mobile button')) b.onclick=()=>mobile(b.dataset.view)
 let tab='serial'
+const plot=plotter()
 function selectTab(name) {
   tab=name
   for (const b of all('[data-tab]')) {
@@ -110,6 +157,8 @@ function selectTab(name) {
     $(b.dataset.tab).hidden=b.dataset.tab!==name
   }
   $('clear').hidden=name!=='serial'
+  document.body.classList.toggle('plotting',name==='plot')
+  if (name==='plot') plot.refresh()
   document.body.classList.remove('folded')
   editor.resize()
 }
@@ -151,6 +200,7 @@ let serial=[],partial=''
 function monitor(frame) {
   if (frame) {
     serial.push(...frame.serial)
+    plot.append(frame.serial)
     if (serial.length>1000) serial.splice(0,serial.length-1000)
     if (!frame.serial.length && frame.serialPartial===partial) return
     partial=frame.serialPartial
@@ -162,7 +212,7 @@ function monitor(frame) {
   show('serial',rows.length?rows.join('\n'):'Run the sketch to see serial output.')
   if (bottom) box.scrollTop=box.scrollHeight
 }
-$('clear').onclick=()=>{serial=[];partial='';monitor()}
+$('clear').onclick=()=>{serial=[];partial='';plot.reset();monitor()}
 function render(frame) {
   state=frame
   if (frame.status==='error') {
@@ -219,6 +269,7 @@ async function start(paused=false) {
     return false
   }
   live=source
+  plot.reset()
   running=!paused
   dirty=true
   await sendInputs()
@@ -270,33 +321,101 @@ document.addEventListener('visibilitychange',()=>{
   last=performance.now()
   enqueue(()=>call('setActive',active))
 })
-window.addEventListener('pagehide',event=>{save();if (!event.persisted) client.close()})
+window.addEventListener('pagehide',event=>{save();if (!event.persisted) {
+    client.close()
+    for (const session of sessions.values()) session.client.close()
+  }})
 $('help').onclick=()=>{
   show('engine','Engine · educational interpreter · '+client.mode)
   $('guide').showModal()
 }
 async function load(next) {
-  if (project.source!==sketches[project.name] && !confirm('Replace the current sketch? Export first to keep a copy.')) {
+  if (next===project) return
+  clearTimeout(editing)
+  try {validate(project)} catch {
     $('example').value=project.name
+    message('Reduce the sketch to 64 KiB before switching.')
     return
   }
-  await halt('reset')
-  serial=[]
-  partial=''
-  monitor()
+  const previous=project
+  await call('setActive',false)
+  editorStates.set(previous,editor.snapshot())
+  if (live!==null) sessions.set(previous,{client,state,live,running,serial,partial,plot:plot.snapshot(),carry})
+  else client.close()
   project=next
-  live=null
-  editor.replace(next.source)
-  setupControls()
+  drafts.set(next.name,next)
+  const restored=sessions.get(next)
+  sessions.delete(next)
+  client=restored?.client ?? makeClient()
+  live=restored?.live ?? null
+  running=restored?.running ?? false
+  serial=restored?.serial ?? []
+  plot.restore(restored?.plot)
+  partial=restored?.partial ?? ''
   dirty=true
-  outputs()
+  pinWarning=null
+  editor.replace(next.source,editorStates.get(next))
+  setupControls()
   selectTab('serial')
+  show('cursor','Ln 1   Col 1')
+  verify(false)
+  const frame=await call('setActive',!document.hidden)
+  render({...frame,reason:restored?.state.reason ?? frame.reason})
+  monitor()
+  await inspect()
+  last=performance.now()
+  carry=restored?.carry ?? 0
   save()
-  message('Ready to run')
+  if (frame.status!=='error') message(restored?'Sketch restored':'Ready to run')
 }
+function activate(next) { enqueue(()=>load(next)) }
+function showLesson() {
+  const tip=lessons[project.lesson]
+  $('lesson').hidden=!project.guided
+  show('viewMode',project.guided?'Beginner':'Advanced')
+  $('viewMode').title=project.guided?'Switch to advanced view':'Switch to beginner view'
+  show('lesson',tip ? tip.goal+' '+tip.expected+' Try this · '+tip.challenge :
+    'Verify checks your code. Run starts the virtual board. Pause and Step to inspect each statement.')
+  editor.resize()
+}
+$('viewMode').onclick=()=>{project.guided=!project.guided;showLesson();save()}
+function cards() {
+  const query=$('findLesson').value.toLowerCase().trim()
+  $('cards').replaceChildren()
+  for (const [name,lesson] of Object.entries(lessons)) {
+    if (![name,...Object.values(lesson)].join(' ').toLowerCase().includes(query)) continue
+    const button=document.createElement('button')
+    button.setAttribute('aria-label','Open '+name)
+    const heading=document.createElement('strong')
+    heading.textContent=name
+    const topic=document.createElement('small')
+    topic.textContent=lesson.topic
+    button.append(topic,heading,lesson.goal)
+    button.onclick=()=>{
+      $('catalog').close()
+      activate({...preset(name),name:availableName(name,drafts),guided:true})
+    }
+    $('cards').append(button)
+  }
+  if (!$('cards').childElementCount) show('cards','No matching examples.')
+}
+$('examples').onclick=()=>{
+  $('findLesson').value=''
+  cards()
+  $('catalog').showModal()
+  $('findLesson').focus()
+}
+$('findLesson').oninput=cards
+sketchbook(drafts,()=>project,activate,name=>{
+  drafts.delete(project.name)
+  project.name=name
+  drafts.set(name,project)
+  setupControls()
+  save()
+})
 $('example').onchange=e=>{
   const name=e.target.value
-  if (Object.hasOwn(sketches,name)) enqueue(()=>load(preset(name)))
+  activate(drafts.get(name) ?? preset(name))
 }
 $('import').onclick=()=>$('file').click()
 $('file').onchange=async e=>{
@@ -306,8 +425,10 @@ $('file').onchange=async e=>{
   try {
     if (file.size>524288 || !/\.(ino|lclab)$/i.test(file.name)) throw Error('Choose a valid .ino or .lclab file')
     const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
-    const next=validate(/\.ino$/i.test(file.name)?{...project,name:file.name.slice(0,-4),source:text}:JSON.parse(text))
-    enqueue(()=>load(next))
+    const next=validate(/\.ino$/i.test(file.name)?{...project,lesson:null,name:file.name.slice(0,-4),source:text}:JSON.parse(text))
+    const same=drafts.get(next.name)
+    if (same && JSON.stringify(validate(same))===JSON.stringify(next)) activate(same)
+    else activate({...next,name:availableName(next.name,drafts)})
   } catch {message('Import failed · check file type, size and project format')}
 }
 $('export').onclick=()=>{

@@ -1,6 +1,23 @@
-# Little Circuit · Code Lab 1.0
+# Little Circuit · Code Lab 1.5
 
 Double-click [index.html](../playground/dist/index.html). Copy just that file to another computer for an offline demonstration. The app runs the educational Uno R3 interpreter. It never uploads a sketch to hardware or a server.
+
+## Explore the sketchbook
+
+The filename menu switches between sketches. **Examples** opens a searchable catalog. Opening a lesson makes an editable copy with the original component settings and a unique name. Beginner view shows a goal, an expected observation and a challenge. Select the view name below the editor to switch to Advanced without changing the program.
+
+Use **Sketchbook** to start a new sketch, rename the current draft or duplicate its source and bench settings. Switching away suspends execution. Returning restores the clock, variables, paused or running state, editor undo history and recorded readings while the page stays open. Closing or refreshing the page ends those simulations.
+
+## Plot a moving average
+
+1. Open **Examples**, search for averaging and choose **Smooth Light**. Press **Run** and select **Plotter**.
+2. After four samples, move Light sharply from 854 to zero. Raw drops immediately. Mean reaches zero over four samples. The sketch averages a four-element buffer initialized with zeros.
+3. Choose the five-second window, set the vertical range to 0–1023 and enter 600 as a guide. Hold freezes the display while the sketch continues sampling. Hover or focus the graph and use the arrow keys, Home or End to inspect a recorded sample. Select Live to catch up.
+4. CSV downloads the visible samples with virtual milliseconds in the first column. Missing values have empty cells. Use Hold first for a fixed interval.
+
+The graph reads completed numeric serial lines. Try `42`, `Light = 854`, `14 22` or `Light:854, Dial:512`. Labels start with a letter and contain up to 32 letters, digits, underscores, dots or hyphens. Use consistent names. The graph shows up to eight series and keeps the latest 1,000 numeric samples from the current run. Non-numeric messages remain in Serial Monitor. Run starts a fresh plot. Clear in Serial Monitor clears both displays.
+
+**Demo line.** “Both curves come from the same sensor. The green line shows the newest sample. The gold one still includes three earlier readings, so it changes more slowly.”
 
 ## Demonstrate Night Light
 
@@ -22,15 +39,21 @@ Double-click [index.html](../playground/dist/index.html). Copy just that file to
 | Button | D2 LOW or HIGH | D9 follows the button |
 | Plant Alert | A2 moisture | D6 lights below 300 |
 | Smart Bin | Distance in cm on D7 and D8 | D5 requests 80° below 20 cm, otherwise 0° |
+| Serial Pair | Light and potentiometer | Two independent traces |
+| Smooth Light | Light | Raw samples and a rolling mean |
+| Time Check | Speed selector | Serial timestamps at 250 ms intervals |
+| Lost Signal | Configure | Repair a mismatch between the wired pin and the sketch |
 
-The sensor selector also exposes a potentiometer on A1 and switch on D4. Slider changes persist when switching channels. Choose LED and Servo pins separately. Pin conflicts appear below the instruments. The drawing illustrates signal roles. It does not model wire routing, LED current, physical servo travel or game scoring. Other inputs can suspend the program until a supported signal is supplied. Inspect actual commands in Pins.
+The table lists defaults. The potentiometer starts on A1 and the switch on D4. Slider changes persist when switching channels. Use **Configure** to remap light, potentiometer and moisture to A0–A5, or the button, switch, distance trigger, echo, LED and Servo to D0–D13. Sensors may be disconnected. Each connected component needs its own pin. PWM requires D3, D5, D6, D9, D10 or D11. Changes apply to the fixture and leave the source intact. Reconnecting a missing input lets the pending read continue.
+
+The drawing illustrates signal roles. It does not model wire routing, LED current, physical servo travel or game scoring. Inspect actual commands in Pins.
 
 ## Editor and files
 
 - Use Ctrl or Cmd with F for search and replace, Z for undo and Space with Ctrl for API suggestions. Escape then Tab leaves the editor. A− and A+ change code size. Select an entry in Problems to move to the source.
 - Hide the bench using the split-panel button. Collapse the console with the chevron. On narrow screens switch between Editor, Bench and Console. Help lists the active execution mode and licenses.
-- The active sketch and instrument settings autosave locally where browser storage permits. File URLs can have different storage behavior on different machines. Export before moving, replacing or sharing the file. There is one recovery slot.
-- Import and export UTF-8 Arduino source as .ino or use .lclab for a version 1 project with name, engine, board, source, sensor readings and output assignments. Execution state and serial history stay out of saves. Project import validates the format. Verify checks the language. Maximum source size is 64 KiB. Blocked storage leaves manual file export available.
+- The sketchbook autosaves locally where browser storage permits. File URLs can have different storage behavior on different machines. Export each sketch you want to keep before moving the HTML file or clearing browser data. Blocked or full storage leaves manual export available.
+- Import and export UTF-8 Arduino source as .ino or use .lclab version 2 for a project with name, engine, board, source, lesson, readings and component assignments. Version 1 files and the earlier single recovery slot use the original sensor pins. If a name already exists, a different incoming draft gets a numbered copy. Execution state and serial history stay out of saves. Import validates the format and pin assignments. Verify checks the language. Maximum source size is 64 KiB.
 
 ## Build and verify
 
@@ -47,4 +70,4 @@ The [build](../playground/build.mjs) uses esbuild to inline CodeMirror 6, the C+
 
 The [browser suite](../playground/lab.spec.mjs) runs Playwright offline against the file URL. It chooses installed Windows Chrome when available. Set LAB_BROWSER to msedge for Edge, or install Playwright Chromium on systems without a supported browser. The core [runtime tests](../tests) run separately. Use another physical device for the remaining portability check.
 
-Code Lab 1.0 includes a small example selector. Full project management, a serial plotter, richer lessons, execution visualization and optional AVR support remain later work.
+Execution explanation, richer debugging, a logic analyzer and optional AVR support remain later work.

@@ -4,11 +4,13 @@ Member 3 · Lâm · [Approved plan](docs/MASTER-PLAN.md) · [Audit log](DEVLOG.m
 
 The runtime supports **V1 comparison rules** and a standalone **Arduino subset interpreter**. The core has no external dependencies. V1 consumes a sensor sample, evaluates the player's rule and returns a commanded pin state. The simulator determines what a connected device does. Minh’s frontend decides whether the project passes.
 
-## Open Code Lab 1.0
+## Open Code Lab 1.5
 
 Open [playground/dist/index.html](playground/dist/index.html) directly in a desktop browser. The single file contains the editor, interpreter, worker, fonts, drawing and license notices. It works offline without installation. Press **Run**, change Light from 854 to 600, then check the LED and Serial Monitor.
 
-See the [Code Lab guide](docs/CODE-LAB.md) for the demo, project files, build commands and offline browser tests. Only rebuilding and testing the UI need development dependencies.
+Open **Examples** and choose **Smooth Light**. Run it, open **Plotter** and drag the light sensor. Compare each raw sample with its four-reading mean. Use **Sketchbook** to keep a separate copy of an experiment and **Configure** to reassign sensor and output pins.
+
+See the [Code Lab guide](docs/CODE-LAB.md) for the demo, file migration, CSV export, build commands and offline browser tests. Only rebuilding and testing the UI need development dependencies.
 
 ## Run the interpreter
 
