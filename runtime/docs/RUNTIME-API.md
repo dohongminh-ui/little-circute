@@ -23,6 +23,12 @@ The board answers interpreter requests automatically. Use `getCapabilities()` to
 
 ### Scheduling and inspection
 
+Use `createRuntime({ board: 'uno-r3', debug: true })` for opt-in debugging. Call `setBreakpoints([12, 15])` with one-based statement lines or pass an empty array to clear. A breakpoint returns a paused frame before the statement. Resume does not consume the unused portion of the interrupted tick. Debug-only stops cost zero simulated instructions.
+
+Collect `events` from each returned frame. The latest 256 events per slice carry virtual timestamps, line and source offsets. The `dropped` count covers earlier events in that slice. Comparisons report the converted operands and actual Boolean result. No expression is evaluated a second time. Transitions remain a separate record of changed output commands. The UI keeps a bounded history independent of the runtime.
+
+Pass `mode` as `into`, `over` or `out` to `step`. Both `step` and `stepLoop` accept `{ advanceDelay: true }`. A boundary pause indicates a return to the caller before its next statement.
+
 For an interactive debugger, `start({ paused: true })` prepares the scheduled runtime before the first statement. Use `step({ advanceDelay: true })` to cross a pending sketch delay and stop at the completed statement. The scheduler processes intervening sensor and power events. Missing inputs still suspend execution. The manual host API and scheduled defaults are unchanged.
 
 - `start()` runs the first slice at time zero. `tick(ms)` adds nonnegative whole milliseconds to the requested target. Consume transitions and serial after every call. When reason is budget, yield to the host and continue with `tick(0)` or `runSlice()`, even if remainingMs is zero. A slice can end in an expression or before serving a request.

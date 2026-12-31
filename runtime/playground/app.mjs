@@ -4,6 +4,7 @@ import { createEditor } from './editor.mjs'
 import { icon } from './icons.mjs'
 import { drawing } from './bench.mjs'
 import { plotter } from './plotter.mjs'
+import { debuggerPanel } from './debugger.mjs'
 import { sockets, optionsFor, lessons, pinConflict, channels, pins, sketches, inputs, preset, validate } from './projects.mjs'
 import { restore, persist, availableName, sketchbook } from './library.mjs'
 
@@ -27,7 +28,7 @@ function save() {
   } catch { show('saved','Export to save') }
 }
 
-const makeClient = ()=>createRuntimeClient({board:'uno-r3'},()=>{
+const makeClient = ()=>createRuntimeClient({board:'uno-r3',debug:true},()=>{
   const url=URL.createObjectURL(new Blob([LAB_WORKER],{type:'text/javascript'}))
   try { return new Worker(url) } finally { URL.revokeObjectURL(url) }
 })
@@ -37,11 +38,17 @@ let state = {timestamp:0,outputs:{},modes:{},status:'idle'}
 let live = null, running = false, editing, font = 15
 const editor = createEditor($('editor'),project.source,text=>{
   project.source=text
+  debug.changed()
+  if (live!==null) enqueue(()=>call('setBreakpoints',[]))
   clearTimeout(editing)
   editing=setTimeout(()=>{save(); verify(false)},350)
   message('Draft changed · Run to upload')
   queueMicrotask(()=>editor.mark(null))
+},lines=>{
+  if (live===project.source) enqueue(()=>call('setBreakpoints',lines))
+  message(lines.length?'Breakpoints · '+lines.join(', '):'Breakpoints cleared')
 })
+$('breakpoint').onclick=()=>editor.toggle()
 $('scene').innerHTML=drawing
 for (const rate of [0.1,0.5,1,2,5,10]) $('speed').add(new Option(rate+'×',rate,false,rate===1))
 for (const id of ['servoPin','ledPin']) for (const pin of pins) $(id).add(new Option(pin,pin))
@@ -150,6 +157,7 @@ function mobile(view) {
 for (const b of all('#mobile button')) b.onclick=()=>mobile(b.dataset.view)
 let tab='serial'
 const plot=plotter()
+const debug=debuggerPanel(editor,()=>mobile('code'))
 function selectTab(name) {
   tab=name
   for (const b of all('[data-tab]')) {
@@ -157,7 +165,8 @@ function selectTab(name) {
     $(b.dataset.tab).hidden=b.dataset.tab!==name
   }
   $('clear').hidden=name!=='serial'
-  document.body.classList.toggle('plotting',name==='plot')
+  document.body.classList.toggle('plotting',name==='plot'||name==='debug')
+  if (name==='debug') debug.draw()
   if (name==='plot') plot.refresh()
   document.body.classList.remove('folded')
   editor.resize()
@@ -215,6 +224,7 @@ function monitor(frame) {
 $('clear').onclick=()=>{serial=[];partial='';plot.reset();monitor()}
 function render(frame) {
   state=frame
+  debug.record(frame,live,project.source)
   if (frame.status==='error') {
     running=false
     if (project.source===live) problems([frame.diagnostic])
@@ -222,6 +232,12 @@ function render(frame) {
     selectTab('issues')
   }
   const paused=frame.status==='paused'
+  if (frame.reason==='breakpoint') {
+    message('Breakpoint · line '+frame.location.line)
+    selectTab('debug')
+  }
+  if (paused) running=false
+  for (const button of all('[data-step]')) button.disabled=running
   show('status',frame.status==='error'?'Error':paused?'Paused':running?(frame.fault?'Waiting':'Running'):
     frame.status==='stopped'?'Stopped':'Ready')
   document.body.classList.toggle('running',running)
@@ -243,6 +259,7 @@ function render(frame) {
 }
 async function inspect() {
   const vars=await call('getVariables')
+  debug.variables(vars)
   show('variables',Object.entries(vars).map(([k,v])=>k+' = '+JSON.stringify(v)).join('\n') || 'No variables in scope.')
 }
 
@@ -269,14 +286,16 @@ async function start(paused=false) {
     return false
   }
   live=source
+  await call('setBreakpoints',editor.breakpoints())
   plot.reset()
+  debug.reset()
   running=!paused
   dirty=true
   await sendInputs()
   render(await call('start',{paused}))
   last=performance.now()
   carry=0
-  if (state.status!=='error') message('Uploaded · Uno R3')
+  if (state.status!=='error' && state.reason!=='breakpoint') message('Uploaded · Uno R3')
   await inspect()
   return true
 }
@@ -288,15 +307,23 @@ $('pause').onclick=()=>enqueue(async()=>{
   last=performance.now()
   await inspect()
 })
-$('step').onclick=()=>enqueue(async()=>{
-  if (running) return
-  if (state.status!=='paused' && !await start(true)) return
-  await sendInputs()
-  render(await call('step',{advanceDelay:true}))
-  await inspect()
-})
+function step(mode) {
+  enqueue(async()=>{
+    if (running) return
+    if (state.status!=='paused' && !await start(true)) return
+    await sendInputs()
+    render(await call(mode==='loop'?'stepLoop':'step',{advanceDelay:true,mode}))
+    if (state.reason!=='breakpoint' && state.status==='paused') {
+      message(state.reason==='budget'?'Slice complete · step again':'Paused · '+state.reason)
+    }
+    await inspect()
+  })
+}
+$('step').onclick=()=>step('into')
+for (const button of all('[data-step]')) button.onclick=()=>step(button.dataset.step)
 async function halt(method) {
   running=false
+  if (method==='reset') debug.reset()
   render(await call(method))
   await inspect()
   message(method==='reset'?'Board reset':'Execution stopped')
@@ -311,7 +338,7 @@ function animate(now) {
     enqueue(async()=>{
       await sendInputs()
       render(await call('tick',delta))
-      if (tab==='variables') await inspect()
+      if (tab==='variables'||tab==='debug'||state.status==='paused') await inspect()
     })
   }
   requestAnimationFrame(animate)
@@ -340,7 +367,7 @@ async function load(next) {
   const previous=project
   await call('setActive',false)
   editorStates.set(previous,editor.snapshot())
-  if (live!==null) sessions.set(previous,{client,state,live,running,serial,partial,plot:plot.snapshot(),carry})
+  if (live!==null) sessions.set(previous,{client,state,live,running,serial,partial,plot:plot.snapshot(),carry,debug:debug.snapshot()})
   else client.close()
   project=next
   drafts.set(next.name,next)
@@ -351,6 +378,7 @@ async function load(next) {
   running=restored?.running ?? false
   serial=restored?.serial ?? []
   plot.restore(restored?.plot)
+  debug.restore(restored?.debug)
   partial=restored?.partial ?? ''
   dirty=true
   pinWarning=null

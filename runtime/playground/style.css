@@ -42,9 +42,12 @@ section,aside{min-width:0;min-height:0;display:flex;flex-direction:column}
 #editor{flex:1;min-height:0;font-size:15px;overflow:hidden}
 #editor .cm-editor{height:100%;outline:none;color:#f1f2e0}
 #editor .cm-scroller{font-family:var(--mono);line-height:1.53}
-#editor .cm-content,#editor .cm-gutter{padding-block:12px}
+#editor .cm-content{padding-block:12px}
 #editor .cm-gutters{background:#112b25;border:none;color:#7d9f90}
 #editor .cm-lineNumbers .cm-gutterElement{min-width:45px;padding-right:10px}
+#editor .cm-lineNumbers .cm-gutterElement{cursor:pointer}
+#editor .cm-lineNumbers .breakMark{color:#ffd3a8;background:radial-gradient(circle at 6px 50%,#ff966c 4px,transparent 5px),#563d30;font-weight:bold}
+#editor .cm-lineNumbers .cm-gutterElement:hover{color:var(--gold)}
 #editor .cm-line{padding-left:10px}
 #editor .cm-activeLine,#editor .cm-activeLineGutter{background:#214239}
 #editor .cm-selectionBackground{background:#366050}
@@ -178,3 +181,23 @@ nav button{flex-direction:column;flex:1 0 15%;font-size:11px;min-height:49px}
 }
 @media(max-width:1050px){.tabs svg{display:none}.tabs button{font-size:12px;padding-inline:6px}}
 @media(max-width:600px){.tabs button{font-size:12px;padding-inline:5px}.plotControls>*{padding-inline:5px}#plot{padding:8px}}
+#debug{white-space:normal;font:13px/1.55 var(--mono);padding:8px 15px}
+#debug .plotControls{position:sticky;top:-8px;background:#0d221e;padding:5px 0;z-index:1}
+#debug small,#traceNote{font:12px Inter;color:#abbfb2}
+#traceNote:not(:empty){padding:6px 0;color:var(--gold)}
+#comparison{padding:12px 16px;border-left:3px solid var(--gold);background:#203c31;display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;margin:5px 0}
+#comparison small{flex-basis:100%}
+#expression{color:#faf5d8;font-size:16px;overflow-wrap:anywhere}
+#evaluated{color:var(--mint);font-size:16px}
+#evaluated[data-result=false]{color:var(--gold)}
+.events button{width:100%;text-align:left;justify-content:flex-start;font-weight:400;padding:6px;border-bottom:1px solid #29453c;overflow-wrap:anywhere}
+.events span{min-width:125px;color:#88b7a5;font-size:12px}
+#edgeList{white-space:pre-wrap}
+#waveform{width:100%}
+#watchForm,#watches>div{display:flex;align-items:center;gap:8px}
+#watchName{background:#15392e;border:1px solid #829d8c;border-radius:6px;padding-inline:10px;max-width:60%}
+#watches>div{justify-content:space-between;overflow-wrap:anywhere}
+#stack,#watchError{color:var(--gold);margin:6px 0}
+#debug section{display:block}
+@media(max-width:1120px){.tabs [data-icon] svg{display:none}.tabs button{font-size:12px;padding-inline:5px}}
+@media(max-width:600px){.events span{min-width:90px}#debug{padding-inline:8px}.tabs button{font-size:11px;padding-inline:3px}}

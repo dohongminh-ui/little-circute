@@ -1,6 +1,18 @@
-# Little Circuit · Code Lab 1.5
+# Little Circuit · Code Lab 2.0
 
 Double-click [index.html](../playground/dist/index.html). Copy just that file to another computer for an offline demonstration. The app runs the educational Uno R3 interpreter. It never uploads a sketch to hardware or a server.
+
+## Debug a decision
+
+Open Night Light, choose **Run**, then **Debug → Explain Execution**. The interpreter records the input and both operands when it evaluates the comparison. At 854 the comparison is true and D9 goes HIGH. Set A0 to 600, wait for the next reading and increase it to 601. Disconnect the sensor in Configure to see why a missing signal suspends the read. A disconnected input has no new comparison.
+
+**Demo line.** “At 600 the lamp stays off because the sketch asks whether the reading is greater than 600. One more unit makes the comparison true. The trace shows exactly when the board sent HIGH to D9.”
+
+- **Breakpoints.** Click a line number, press F9 in the editor or use Breakpoint at the cursor. Choose a line where a statement begins. Execution pauses before that statement. A marker on a blank line or comment never fires. Editing clears the markers. Source links stay disabled while the draft differs from the upload.
+- **Stepping.** Into completes the next statement, including one in a helper. Over skips deeper function calls. Out returns to the caller. Loop completes the current iteration. A step can cross a delay and stop on a breakpoint, missing input, error or work limit. Repeat a step if a slice ends early. Resume returns to normal running.
+- **Stack & watches.** Add up to 16 read-only names or constant array indices such as `samples[0]`. Values outside the current scope appear unavailable. Watches never run expressions. Watches and breakpoints are local to the open page.
+- **Timeline.** Select an event to visit its source. The newest 256 events include comparisons, calls, assignments, branch decisions and waits. A counter indicates omitted history. Only executed operations appear. Inspecting an event leaves the board at the present time.
+- **Logic analyzer.** Run Blink and watch D13. At 1,000 ms it falls and at 2,000 ms it rises. The chart retains 2,048 changes and lists the latest 100 below it. Digital HIGH, full PWM duty and a requested 180° command occupy the top of their tracks. A gap indicates no command. The plot represents requests rather than physical motion or individual PWM pulses.
 
 ## Explore the sketchbook
 
@@ -70,4 +82,4 @@ The [build](../playground/build.mjs) uses esbuild to inline CodeMirror 6, the C+
 
 The [browser suite](../playground/lab.spec.mjs) runs Playwright offline against the file URL. It chooses installed Windows Chrome when available. Set LAB_BROWSER to msedge for Edge, or install Playwright Chromium on systems without a supported browser. The core [runtime tests](../tests) run separately. Use another physical device for the remaining portability check.
 
-Execution explanation, richer debugging, a logic analyzer and optional AVR support remain later work.
+The optional AVR engine remains separate future work. The debugger operates on the educational interpreter only.

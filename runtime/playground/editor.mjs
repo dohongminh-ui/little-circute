@@ -1,6 +1,6 @@
 import { basicSetup } from 'codemirror'
-import { EditorView, Decoration, keymap } from '@codemirror/view'
-import { StateEffect, StateField, EditorState } from '@codemirror/state'
+import { EditorView, Decoration, keymap, lineNumbers, GutterMarker, gutterLineClass } from '@codemirror/view'
+import { StateEffect, StateField, EditorState, RangeSet } from '@codemirror/state'
 import { cpp } from '@codemirror/lang-cpp'
 import { syntaxHighlighting, HighlightStyle } from '@codemirror/language'
 import { tags as t } from '@lezer/highlight'
@@ -16,6 +16,17 @@ const signatures = [
   'abs(value)','sqrt(value)','round(value)','pow(base, exponent)'
 ].map(detail=>({label:detail.split('(')[0],detail,type:'function'}))
 const highlight = StateEffect.define()
+const changeStops=StateEffect.define()
+const marker=new class extends GutterMarker { elementClass='breakMark' }()
+const stops=StateField.define({
+  create:()=>[],
+  update(lines,tr) {
+    if (tr.docChanged) return []
+    return tr.effects.find(e=>e.is(changeStops))?.value ?? lines
+  },
+  provide:field=>gutterLineClass.compute([field],state=>RangeSet.of(
+    state.field(field).map(n=>marker.range(state.doc.line(n).from)),true))
+})
 const line = StateField.define({
   create:()=>Decoration.none,
   update(value,tr) {
@@ -36,8 +47,18 @@ const colors = HighlightStyle.define([
 ])
 
 /** Mount the offline C++ editor and expose draft and diagnostic controls. */
-export function createEditor(parent,doc,onChange) {
+export function createEditor(parent,doc,onChange,onStops) {
+  function toggle(pos=view.state.selection.main.head) {
+    const number=view.state.doc.lineAt(pos).number
+    const lines=new Set(view.state.field(stops))
+    if (!lines.delete(number)) lines.add(number)
+    view.dispatch({effects:changeStops.of([...lines])})
+    onStops([...lines])
+    return true
+  }
   const extensions=[
+    stops,lineNumbers({domEventHandlers:{mousedown:(_,block)=>toggle(block.from)}}),
+    keymap.of([{key:'F9',run:()=>toggle()}]),
     basicSetup,cpp(),line,syntaxHighlighting(colors),EditorView.darkTheme.of(true),
     EditorState.tabSize.of(2), keymap.of([indentWithTab]),
     EditorView.contentAttributes.of({'aria-label':'Arduino sketch'}),
@@ -66,6 +87,7 @@ export function createEditor(parent,doc,onChange) {
     view.dispatch({effects})
   }
   return {
+    toggle,breakpoints:()=>view.state.field(stops),
     source:()=>view.state.doc.toString(),
     snapshot:()=>view.state,
     replace(text,saved) {

@@ -5,7 +5,7 @@ import { SerialBuffer } from '../hardware/serial.mjs'
 const QUANTUM = 256
 
 /** Resolve suspended calls in simulated time. No wall-clock timers are involved. */
-export function schedule(driver, options, runUntil, budget) {
+export function schedule(driver, options, runUntil, budget, trace) {
   let board = new VirtualBoard(options.board)
   let active = true
   let paused = false
@@ -35,6 +35,7 @@ export function schedule(driver, options, runUntil, budget) {
   function snapshot(transitions = [], operations = 0, reason = current.reason, from = serial.count) {
     return {
       ...structuredClone(current), active,
+      ...trace?.drain(),
       warning: busyWork >= 8 * budget ? {
         code: 'W_LONG_SLICE_RUN', severity: 'warning', category: 'runtime',
         message: 'Check for a long loop without a delay or input wait.', ...driver.getCurrentLocation()
@@ -90,6 +91,7 @@ export function schedule(driver, options, runUntil, budget) {
     } else if (current.request?.name === 'delay') {
       const delay = current.request.args[0] >>> 0
       if (delay) {
+        trace?.record('call',current.location,{name:'delay',args:[delay]})
         wake = now + delay
         return 0
       }
@@ -97,6 +99,7 @@ export function schedule(driver, options, runUntil, budget) {
 
     const request = current.request
     if (!request) return 0
+    const previousFault=board.fault
     let response
     let bytes = 0
     if (request.name === 'millis') response = (now - epoch) >>> 0
@@ -105,7 +108,14 @@ export function schedule(driver, options, runUntil, budget) {
       // Charge bytes against host work without changing the virtual clock.
       bytes = response ?? 0
     } else if (request.name !== 'delay') response = board.handle(request, now, transitions)
+    if (board.fault && previousFault!==board.fault) {
+      trace?.record('fault',current.location,{name:request.name,fault:board.fault})
+    }
     if (!board.fault) {
+      if (trace && request.name !== 'delay') {
+        const args=request.args.map(a=>typeof a==='string'?a.slice(0,80):a)
+        trace.record('call',current.location,{name:request.name,args,value:response})
+      }
       if (!driver.respond(request.id, response)) throw new Error('Invalid reply for ' + request.name)
       current = driver.getExecutionState()
     }
@@ -118,12 +128,15 @@ export function schedule(driver, options, runUntil, budget) {
     }
     if (!active || (paused && !step) || ['idle', 'ready', 'stopped', 'error'].includes(current.status)) return snapshot()
     if (step) paused = true
+    const depth = current.callStack.length
+    const stopDepth = step==='out' ? Math.max(0,depth-1) : step==='over' ? Math.max(1,depth) : Infinity
     target += delta
     const transitions = []
     const from = serial.count
     let operations = 0
     let reason = 'budget'
     while (operations < budget) {
+      if (trace) trace.timestamp=now
       applyInputs(transitions)
       if (board.inputs.powered === false) {
         if (!step && queue[0]?.timestamp <= target) {
@@ -154,12 +167,18 @@ export function schedule(driver, options, runUntil, budget) {
       }
       if (operations === budget) break
       const setup = current.phase === 'setup'
-      const goal = step === 'statement' ? step : setup ? 'setup' : 'loop'
-      current = runUntil(goal, Math.min(left, budget - operations))
+      const goal = step && step !== 'loop' && stopDepth>0 ? 'statement' : setup ? 'setup' : 'loop'
+      current = runUntil(goal, Math.min(left, budget - operations),step==='out'?stopDepth:-1)
       if (setup && current.phase === 'loop') cycleStart = now
       operations += current.operations
       busyWork += current.operations
       left -= current.operations
+      if (current.reason === 'breakpoint' || current.reason === 'boundary') {
+        paused = true
+        target = now
+        reason = current.reason
+        break
+      }
       if (current.status === 'error') {
         paused = false
         reason = 'error'
@@ -170,7 +189,9 @@ export function schedule(driver, options, runUntil, budget) {
         cycleStart = Math.max(now, cycleStart + 1)
         if (cycleStart > now) wake = cycleStart
       }
-      if (step && ['statement', 'loop'].includes(current.reason)) {
+      if (step && (current.reason === 'loop' ||
+        (current.reason === 'setup' && stopDepth===0) ||
+        (current.reason === 'statement' && current.callStack.length<=stopDepth))) {
         reason = current.reason
         break
       }
@@ -194,14 +215,23 @@ export function schedule(driver, options, runUntil, budget) {
     },
     tick: delta => tick(delta),
     runSlice: () => tick(0),
-    step: ({ advanceDelay = false } = {}) => tick(0, 'statement', advanceDelay),
-    stepLoop: () => tick(0, 'loop'),
+    step: ({ advanceDelay = false, mode = 'into' } = {}) => tick(0, mode, advanceDelay),
+    stepLoop: ({ advanceDelay = false } = {}) => tick(0, 'loop', advanceDelay),
+    setBreakpoints(lines) {
+      if (!trace || !Array.isArray(lines) || lines.some(n=>!Number.isSafeInteger(n)||n<1)) return false
+      trace.breakpoints=new Set(lines)
+      return true
+    },
     getCurrentLocation: driver.getCurrentLocation,
     pause() {
       if (['running', 'waiting', 'paused'].includes(current.status)) paused = true
       return snapshot()
     },
-    resume() { paused = false; return snapshot() },
+    resume() {
+      paused = false
+      if (['breakpoint','boundary'].includes(current.reason)) current.reason='running'
+      return snapshot()
+    },
     setActive(value) { active = Boolean(value); return snapshot() },
     stop() {
       current = driver.stop()

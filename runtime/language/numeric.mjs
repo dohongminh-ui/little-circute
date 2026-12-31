@@ -95,7 +95,7 @@ function calculate(op, a, b, type) {
 }
 
 /** Infer the binary result and fold it only when the inputs are known. */
-export function binary(node, left, right, skip = false) {
+export function binary(node, left, right, skip = false, trace = null) {
   const op = node.operator
   const shift = op === '<<' || op === '>>'
   const type = shift ? promoted(left.dataType) : promote(left, right)
@@ -110,5 +110,7 @@ export function binary(node, left, right, skip = false) {
     throw new SemanticError(node.right, 'E_SHIFT', 'Shift count must be within the operand width.')
   }
   if (a === undefined || b === undefined) return { dataType }
-  return { dataType, constant: convert(dataType, calculate(op, a, b, type), node) }
+  const constant = convert(dataType, calculate(op, a, b, type), node)
+  if (trace && predicates.has(op) && op !== '&&' && op !== '||') trace.comparison(node,a,b,constant)
+  return { dataType, constant }
 }

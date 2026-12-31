@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Little Circuit — Code Lab 1.5</title>
+<title>Little Circuit — Code Lab 2.0</title>
 <style>/* styles */</style>
 </head>
 <body>
@@ -44,6 +44,7 @@
   <section id="console" aria-label="Console">
     <div class="bar tabs">
       <button data-tab="serial" data-icon="terminal">Serial Monitor</button>
+      <button data-tab="debug" data-icon="inspect">Debug</button>
       <button data-tab="plot" data-icon="wave">Plotter</button>
       <button data-tab="variables">Variables</button><button data-tab="pins">Pins</button>
       <button data-tab="issues">Problems</button>
@@ -53,6 +54,33 @@
     </div>
     <div class="pane" id="serial"></div><div class="pane" id="variables" hidden></div>
     <div class="pane" id="pins" hidden></div><div class="pane" id="issues" hidden></div>
+    <div id="debug" class="pane" hidden>
+      <div class="plotControls">
+        <select id="tool" aria-label="Debug view">
+          <option value="explain">Explain Execution</option><option value="timeline">Timeline</option>
+          <option value="logic">Logic analyzer</option><option value="inspect">Stack &amp; watches</option>
+        </select>
+        <button data-step="into">Into</button><button data-step="over">Over</button>
+        <button data-step="out">Out</button><button data-step="loop">Loop</button>
+        <button id="breakpoint" title="Toggle breakpoint at cursor (F9)">Breakpoint</button>
+      </div>
+      <div id="traceNote"></div>
+      <section id="explain">
+        <div id="comparison" hidden><small id="when"></small><strong id="expression"></strong><span id="evaluated"></span></div>
+        <div id="evidence" class="events"></div>
+      </section>
+      <section id="timeline" class="events" hidden></section>
+      <section id="logic" hidden>
+        <small>Commanded levels · digital, PWM duty or requested Servo angle</small>
+        <canvas id="waveform" aria-label="Output changes by pin" aria-describedby="edgeList"></canvas>
+        <div id="edgeList"></div>
+      </section>
+      <section id="inspect" hidden>
+        <small>Call stack</small><div id="stack"></div>
+        <form id="watchForm"><input id="watchName" placeholder="light or samples[0]" maxlength="80" aria-label="Watch variable"><button>Add watch</button></form>
+        <div id="watchError" role="status"></div><div id="watches"></div>
+      </section>
+    </div>
     <div id="plot" class="pane" hidden>
       <div class="plotControls">
         <button id="hold">Hold</button>
@@ -91,6 +119,8 @@
 <p>Sketchbook keeps your drafts separate. Examples opens a fresh guided copy. Switch between Beginner and Advanced below the editor. Only drafts and component settings survive a reload. Export your work before leaving if storage is blocked.</p>
 <p>The drawing is a simplified fixture. Choose a channel and drag its slider to change the reading. Configure assigns pins. Distance defaults to D7 and D8. LED brightness follows digital or PWM commands. Servo shows the requested angle.</p>
 <p>Plotter reads numeric lines such as Light:854, Dial:512. Hold freezes the display. Select Live to catch up. Move the pointer or use the arrow keys on the graph to inspect samples. CSV exports the visible window.</p>
+<p>Debug shows comparisons from the running sketch. Click an executable line number or press F9 in the editor to pause before that statement. Editing clears breakpoints. Choose Timeline for recorded events, Logic analyzer for command edges or Stack &amp; watches to follow variables. Watches accept names and constant array indices only.</p>
+<p>Into completes a statement inside a call. Over skips nested calls. Out returns to the caller. Loop finishes the current loop iteration. These controls can cross a delay while paused. Breakpoints, missing signals and work limits can interrupt a step.</p>
 <p id="engine"></p><details><summary>Local dependencies and licenses</summary><pre><!-- licenses --></pre></details></dialog>
 <dialog id="download"><form method="dialog"><h2>Export sketch</h2><button value="ino">Arduino .ino</button> <button value="lclab">Project .lclab</button> <button value="cancel">Cancel</button></form></dialog>
 <dialog id="book" class="workshop" aria-label="Sketchbook">

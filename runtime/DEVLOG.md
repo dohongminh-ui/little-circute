@@ -1,5 +1,17 @@
 # Runtime development log
 
+## Milestone 9 · Code Lab 2.0
+
+**Owner** Lâm, Member 3 · **Starting revision** `2744d3f` on `Lam`
+
+[Open the offline lab](playground/dist/index.html) and follow the [debugger experiment](docs/CODE-LAB.md). An opt-in execution trace records actual converted comparisons, decisions, calls and assignments. The panel exposes source-linked events, call frames, read-only watches and a virtual logic analyzer based on command transitions. The scheduler supports breakpoints and depth-aware stepping.
+
+Review found extra virtual work charged for breakpoint stops, a ternary decision recorded after its selected operand, and Step Out running the first statement of a conditional branch. Regression tests cover all three, including a comparison of identical commands and timestamps with and without 1,000 breakpoint stops. Browser checks caught double padding that displaced the gutter click target.
+
+The Code Lab revision passed 132 Node runtime tests, 224 combined JavaScript tests including those runtime tests, and all 19 offline browser tests in both Chrome and Edge on one Windows machine. Layout checks covered 320–1280 px widths. A second device, other browser engines and physical hardware remain unverified. Team integration tests are counted separately.
+
+Codex assisted with implementation, testing, review and documentation. No new dependencies. The debugger observes the educational interpreter and retains bounded history. Physical waveforms, time travel and compiled AVR debugging are outside this milestone.
+
 ## Milestone 8 · Code Lab 1.5
 
 **Owner** Lâm, Member 3 · **Starting revision** `dd634dd` on `Lam`

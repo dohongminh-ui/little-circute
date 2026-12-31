@@ -17,7 +17,8 @@ function ungroup(node) {
 
 /** Internal execution state for a single validated program. Use createRuntime externally. */
 export class Interpreter {
-  constructor(program, { maxCallDepth, maxStorageBytes }) {
+  constructor(program, { maxCallDepth, maxStorageBytes, trace }) {
+    this.trace = trace
     this.maxCallDepth = maxCallDepth
     this.maxStorageBytes = maxStorageBytes
     this.storageBytes = 0
@@ -82,6 +83,7 @@ export class Interpreter {
       throw new SemanticError(fn, 'E_CALL_DEPTH', 'Too many nested calls. Check recursive functions.')
     }
     this.frames.push({ name: fn.name, caller: this.scopes })
+    this.trace?.record('enter',fn,{name:fn.name})
     this.scopes = [this.globals, new Map()]
     for (const [i, param] of fn.params.entries()) {
       const value = convert(param.dataType, args[i].constant, param)
@@ -90,6 +92,7 @@ export class Interpreter {
     const result = yield this.statement(fn.body)
     this.leaveScope()
     this.scopes = this.frames.pop().caller
+    this.trace?.record('leave',fn,{name:fn.name})
     if (fn.dataType === 'void') return { dataType: 'void' }
     return { dataType: fn.dataType, constant: convert(fn.dataType, result.value.constant, result.node) }
   }
@@ -138,7 +141,11 @@ export class Interpreter {
   }
 
   *statement(node) {
-    if (node.type !== 'BlockStatement') this.active = node
+    if (node.type !== 'BlockStatement') {
+      this.active = node
+      if (this.trace?.breakpoints.has(node.line)) yield { kind:'breakpoint',node }
+      else if (this.frames.length<=this.stopBeforeDepth) yield {kind:'boundary',node}
+    }
     const flow = yield this.executeStatement(node)
     if (node.type !== 'BlockStatement') yield { kind: 'statement', node }
     return flow
@@ -179,6 +186,7 @@ export class Interpreter {
         return { kind: 'return', node, value: node.argument ? yield this.expression(node.argument) : null }
       case 'IfStatement': {
         const condition = yield this.expression(node.test)
+        this.trace?.record('branch',node.test,{taken:Boolean(condition.constant)})
         const branch = condition.constant ? node.consequent : node.alternate
         if (branch) return yield this.scoped(branch)
         break
@@ -254,10 +262,11 @@ export class Interpreter {
         const left = yield this.expression(node.left)
         if (node.operator === '&&' && !left.constant) return { dataType: 'bool', constant: 0 }
         if (node.operator === '||' && left.constant) return { dataType: 'bool', constant: 1 }
-        return binary(node, left, yield this.expression(node.right))
+        return binary(node, left, yield this.expression(node.right), false, this.trace)
       }
       case 'ConditionalExpression': {
         const test = yield this.expression(node.test)
+        this.trace?.record('branch',node.test,{taken:Boolean(test.constant)})
         const chosen = yield this.expression(test.constant ? node.consequent : node.alternate)
         return { dataType: node.resultType, constant: convert(node.resultType, chosen.constant, node) }
       }
@@ -268,12 +277,14 @@ export class Interpreter {
           { ...node, operator: node.operator.slice(0, -1) },
           read(binding, node.left), right)
         binding.value = convert(binding.dataType, value.constant, node)
+        this.trace?.record('assignment',node.left,{value:binding.value})
         return { dataType: binding.dataType, constant: binding.value }
       }
       case 'UpdateExpression': {
         const binding = yield this.reference(node.argument)
         const old = read(binding, node.argument).constant
         binding.value = convert(binding.dataType, old + (node.operator === '++' ? 1 : -1), node)
+        this.trace?.record('assignment',node.argument,{value:binding.value})
         return { dataType: binding.dataType, constant: node.prefix ? binding.value : old }
       }
     }
