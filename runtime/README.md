@@ -14,6 +14,24 @@ Open **Examples** and choose **Smooth Light**. Run it, open **Plotter** and drag
 
 See the [Code Lab guide](docs/CODE-LAB.md) for the demo, file migration, CSV export, build commands and offline browser tests. Only rebuilding and testing the UI need development dependencies.
 
+## Rehearse team integration
+
+From the repository root, run the [local handoff demonstration](examples/team-handoff.mjs).
+
+```powershell
+node runtime/examples/team-handoff.mjs
+```
+
+The demonstration reloads a portable Night Light sketch from a simulated progress record. It generates a minimal hint request, repairs A1 to A0 and feeds the frontend’s filtered signal through the scheduled interpreter and simulator. At 200 ms the sensor already reads 700. The lamp stays off until the sketch samples 830 at 500 ms. No award is granted and no network request is sent.
+
+| Handoff | Local implementation | Before live activation |
+| --- | --- | --- |
+| [Minh · workbench](docs/WORKBENCH.md) | Upload, filtered inputs, lifecycle and a single output owner | Choose the active writer, bundle the worker and define source-mode mission checks |
+| [Member 2 · components](docs/COMPONENTS.md) | Independent circuit graphs on one Uno and typed command resolution | Agree on distance channels, shared power and physical PWM and Servo behavior |
+| [Member 4 · progress](docs/PROGRESS.md) | Portable project validation, revisions, award preservation and limited hints | Agree on preserving the proposed nested field and using one revision owner |
+
+These opt-in adapters leave the live game and shared contracts unchanged. Run `node --test runtime/tests/team-*.test.mjs` for their regression suite.
+
 ## Run the interpreter
 
 From the repository root, run the [counter demo](examples/counter.mjs) to see setup initialize the counter at 10 and loop advance it to 11, 12 and 13.

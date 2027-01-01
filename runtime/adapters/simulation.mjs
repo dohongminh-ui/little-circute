@@ -67,12 +67,24 @@ export function resolveCircuit(circuit, outputs) {
 
   const devices = resolveOutputs(device, writes)
   const output = devices[device.outputId ?? 'lamp']
+  const connected=pin=>trace(device.links,device.contacts,device.contacts.signal,pin).lamp
+  if (device.outputPin && !connected(device.outputPin)) {
+    const actual=Object.keys(outputs).find(connected)
+    if (actual) {
+      output.assignedPin=device.outputPin
+      output.commandPin=actual
+    }
+  }
   // A disconnected device is known to be off even if its command has no V1 equivalent.
-  if (!output.on && unsupported.some(({pin}) =>
-    trace(device.links, device.contacts, device.contacts.signal, pin).lamp)) {
+  if (!output.on && unsupported.some(({pin})=>connected(pin))) {
     output.on = null
   }
   return { devices, writes, unsupported }
+}
+
+/** An assigned path can be open while a different commanded socket drives the device. */
+export function resolvedFault(fault,device) {
+  return fault===FAULTS.OUTPUT_PATH_OPEN && device.commandPin ? null : fault
 }
 
 /** Yield one observation per bounded slice, including work before the next sample. */
@@ -103,7 +115,8 @@ export function* runScenario({ circuit, source, samples, operationsPerSlice }) {
       const unsupported = state.transitions.filter(event =>
         event.mode !== 'released' && booleanValue(event.pin, event) === null)
       yield {
-        ...state, diagnostics: structuredClone(diagnostics),
+        ...state, fault:resolvedFault(state.fault,devices[active.circuit.outputId ?? 'lamp']),
+        diagnostics: structuredClone(diagnostics),
         input: structuredClone(active.input),
         devices, writes, unsupported
       }

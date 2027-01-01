@@ -1,5 +1,15 @@
 # Runtime development log
 
+## Team integration · local handoff
+
+**Owner** Lâm, Member 3 · **Starting revision** `91b840e` on `Lam`
+
+The [handoff example](examples/team-handoff.mjs) connects the team’s real lesson, frontend signal filter, simulator and progress record to a portable Code Lab sketch. [Workbench](docs/WORKBENCH.md), [component](docs/COMPONENTS.md) and [progress](docs/PROGRESS.md) guides describe the three opt-in boundaries. Review found that a device driven through a relocated lead could be reported as both on and disconnected. Resolution now identifies the command socket separately from the assigned one.
+
+All 20 new integration tests passed. The 152 runtime tests and 244 combined JavaScript tests include those cases. Instrumented module line coverage reached 99.78%. Four existing Python backend tests passed. A separate local check fed JavaScript payloads into the Python store and hint service, confirming an exact in-memory SQLite round trip, stale-revision rejection and a level-two authored hint. No network requests or persistent backend writes were made.
+
+Lâm requested parallel integration work while completing the debugger. Codex and three integration subagents assisted with implementation, review and documentation. The inherited live game, shared files, simulation and backend remain unchanged. Live activation, scoring, richer physical outputs and save-schema adoption still need team agreement. The existing frontend module-type warning remains.
+
 ## Milestone 9 · Code Lab 2.0
 
 **Owner** Lâm, Member 3 · **Starting revision** `2744d3f` on `Lam`
