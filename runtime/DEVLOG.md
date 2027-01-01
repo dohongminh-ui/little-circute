@@ -1,5 +1,15 @@
 # Runtime development log
 
+## Final milestone · AVR8js
+
+**Owner** Lâm, Member 3 · **Starting revision** `a94564d` on `Lam`
+
+The [firmware console](docs/AVR.md) executes five locally compiled Uno examples or a validated flash HEX file offline. CLI 1.5.0 could not resolve its installed packages directory. The direct AVR GCC build used core 1.8.8. The alternative CLI script path remains unverified. No physical hardware was tested.
+
+Computer Use in Chrome exposed a stale Running label behind the console. The retest showed Suspended and a frozen 4,443 ms sketch clock until close. Pin states now have text labels. Review also caught an interpreter fallback when AVR worker startup failed and a browser assertion that accepted the initial LOW as a full blink. Both have regression checks.
+
+All 157 runtime tests passed inside 249 JavaScript checks. Instrumented lines reached 99.75%. The 21 offline browser tests passed in both Chrome and Edge. Four backend tests passed. Codex and review agents assisted with implementation, QA and the [project record](docs/Little-Circuit-Progress.pdf). The team’s live game remains unchanged.
+
 ## Team integration · local handoff
 
 **Owner** Lâm, Member 3 · **Starting revision** `91b840e` on `Lam`

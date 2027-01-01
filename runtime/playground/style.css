@@ -1,3 +1,4 @@
+@import './avr.css';
 @font-face{font-family:Inter;src:url('../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')}
 @font-face{font-family:Plex;src:url('../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2')}
 :root{--mint:#9ae1be;--gold:#efc078;--dark:#112d27;--line:#365048;--mono:Plex,monospace;--paper:#f5f1e6;color-scheme:dark}

@@ -6,7 +6,7 @@
     "build": "node playground/build.mjs",
     "lab:test": "npm run build && playwright test playground/lab.spec.mjs --workers=1 --reporter=line --output=node_modules/.lab-results",
     "test": "node --test",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-include=index.mjs --test-coverage-include=language/*.mjs --test-coverage-include=execution/*.mjs --test-coverage-include=hardware/*.mjs --test-coverage-include=adapters/*.mjs"
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=index.mjs --test-coverage-include=language/*.mjs --test-coverage-include=execution/*.mjs --test-coverage-include=hardware/*.mjs --test-coverage-include=adapters/*.mjs --test-coverage-include=avr/*.mjs"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -20,6 +20,7 @@
     "@fontsource/ibm-plex-mono": "^6.0.2",
     "@lezer/highlight": "^1.2.5",
     "@playwright/test": "^1.66.1",
+    "avr8js": "^0.21.2",
     "codemirror": "^6.0.2",
     "esbuild": "^0.28.2"
   }

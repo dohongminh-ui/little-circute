@@ -55,8 +55,10 @@ export function createRuntimeClient(options = { board: 'uno-r3' }, factory = spa
       if (mode !== 'closed') mode = 'worker'
     } catch {
       if (mode === 'closed') return
+      const fallback=options?.engine==='avr' ? (await import('../avr/engine.mjs')).createAVR : createRuntime
+      if(mode==='closed') return
       close()
-      local = createRuntime(options)
+      local = fallback(options)
       mode = 'fallback'
     }
   }

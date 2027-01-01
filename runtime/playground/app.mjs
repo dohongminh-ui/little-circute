@@ -28,10 +28,12 @@ function save() {
   } catch { show('saved','Export to save') }
 }
 
-const makeClient = ()=>createRuntimeClient({board:'uno-r3',debug:true},()=>{
+import { setupAVR } from './avr.mjs'
+function spawnWorker() {
   const url=URL.createObjectURL(new Blob([LAB_WORKER],{type:'text/javascript'}))
   try { return new Worker(url) } finally { URL.revokeObjectURL(url) }
-})
+}
+const makeClient = ()=>createRuntimeClient({board:'uno-r3',debug:true},spawnWorker)
 let client=makeClient()
 const call=(...args)=>client.call(...args)
 let state = {timestamp:0,outputs:{},modes:{},status:'idle'}
@@ -330,7 +332,7 @@ async function halt(method) {
 }
 for (const id of ['stop','reset']) $(id).onclick=()=>enqueue(()=>halt(id))
 function animate(now) {
-  if (running && !pending && !document.hidden && now-last>=25) {
+  if (running && !pending && !document.hidden && !$('avr').open && now-last>=25) {
     const elapsed=Math.min(100,now-last)*Number($('speed').value)+carry
     last=now
     const delta=state.reason==='budget'?0:Math.floor(elapsed)
@@ -344,7 +346,7 @@ function animate(now) {
   requestAnimationFrame(animate)
 }
 document.addEventListener('visibilitychange',()=>{
-  const active=!document.hidden
+  const active=!document.hidden && !$('avr').open
   last=performance.now()
   enqueue(()=>call('setActive',active))
 })
@@ -477,6 +479,15 @@ $('download').onclose=()=>{
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
+let previousStatus
+setupAVR(spawnWorker,open=>{
+  last=performance.now()
+  enqueue(async()=>{
+    if(open) previousStatus=$('status').textContent
+    show('status',open?'Suspended':previousStatus)
+    await call('setActive',!open&&!document.hidden)
+  })
+})
 setupControls()
 outputs()
 mobile('code')

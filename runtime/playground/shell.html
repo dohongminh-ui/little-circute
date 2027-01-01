@@ -12,6 +12,7 @@
   <span class="tag">Code Lab</span>
   <span class="spacer"></span>
   <span id="saved"></span>
+  <button id="openAVR">AVR8js</button>
   <button id="import" data-icon="open" aria-label="Import sketch"></button>
   <input type="file" id="file" accept=".ino,.lclab" hidden>
   <button id="export" data-icon="download" aria-label="Export sketch"></button>
@@ -138,6 +139,32 @@
   <form method="dialog"><button>Close</button></form><h2>Examples</h2>
   <input type="search" id="findLesson" placeholder="Search examples and topics" aria-label="Search examples">
   <div id="cards"></div>
+</dialog>
+<dialog id="avr" aria-labelledby="avrTitle">
+  <div class="row"><strong id="avrTitle">AVR8js · Uno R3</strong><span class="spacer"></span><button id="avrClose">Close</button></div>
+  <p>ATmega328P · 16 MHz · Precompiled firmware. Your sketch is suspended.</p>
+  <div class="row">
+    <select aria-label="Firmware" id="firmware">
+      <option>Blink</option><option value="NightLight">Night Light</option><option>Fade</option>
+      <option value="Interrupt">Interrupt</option><option value="ServoPulse">Servo pulse</option>
+    </select>
+    <button id="avrImport">Open HEX</button><input hidden type="file" id="hexFile" accept=".hex">
+    <button id="avrRun">Run</button><button id="avrStep">+20 ms</button><button id="avrReset">Reset</button>
+  </div>
+  <div id="avrError" role="alert"></div>
+  <p id="avrHint"></p>
+  <div id="avrScope">
+    <div class="row"><span id="avrStatus" role="status"></span><span class="spacer"></span><output id="avrTime"></output></div>
+    <div id="avrPins"></div>
+    <div id="avrPulse"></div>
+  </div>
+  <div class="row">
+    <label>A0 <input type="range" max="1023" value="854" id="avrA0"><output for="avrA0"></output></label>
+    <label>A1 <input type="range" max="1023" value="512" id="avrA1"><output for="avrA1"></output></label>
+    <button id="avrD2" aria-pressed="false">D2 LOW</button>
+  </div>
+  <div class="avrLogs"><div>Serial TX<pre id="avrSerial"></pre></div><div>Recent edges · ms<pre id="avrEdges"></pre></div></div>
+  <details id="avrDetails"><summary>Firmware source</summary><pre id="avrSource"></pre></details>
 </dialog>
 <script>/* app */</script>
 </body></html>

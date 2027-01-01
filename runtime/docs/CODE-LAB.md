@@ -1,5 +1,7 @@
 # Little Circuit · Code Lab 2.0
 
+**AVR8js** opens the optional [Uno firmware console](AVR.md). It suspends the editor’s interpreter and starts an independent CPU. Close it to continue the original sketch.
+
 Double-click [index.html](../playground/dist/index.html). Copy just that file to another computer for an offline demonstration. The app runs the educational Uno R3 interpreter. It never uploads a sketch to hardware or a server.
 
 ## Debug a decision

@@ -84,7 +84,9 @@ Run this from the same directory to see how the parser groups those tokens.
 node --input-type=module -e "import { parse } from './runtime/language/parser.mjs'; console.dir(parse('int light = analogRead(A0);'), { depth: null })"
 ```
 
-See the [language guide](docs/LANGUAGE-SPEC.md) for source spans, syntax trees and semantic diagnostics. The analyzer inspects source without executing it. The optional AVR engine remains planned work.
+See the [language guide](docs/LANGUAGE-SPEC.md) for source spans, syntax trees and semantic diagnostics. The analyzer inspects source without executing it.
+
+Open [Code Lab](playground/dist/index.html) and select **AVR8js** for precompiled Uno firmware. Read the [AVR guide](docs/AVR.md) or [ten-page project record](docs/Little-Circuit-Progress.pdf).
 
 ## Run the tests
 

@@ -1,0 +1,41 @@
+#openAVR{border:1px solid #628c7b;color:var(--mint);font-size:13px}
+#avr{width:740px;max-width:96vw;max-height:94dvh;line-height:1.45}
+#avrTitle{font: bold 24px Georgia,serif}
+#avr .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#avr p{margin:10px 0 16px}
+#avr select{background:white;color:#15392e;border:1px solid #aac0b6;max-width:100%}
+#avrRun{background:#f2c073;color:#133a2f;min-width:88px}
+#avrRun:hover{background:#ffd899}
+#avrError{color:#9e2f1b;font-weight:600}
+#avrScope{background:#112d27;border-radius:10px;color:var(--mint);font:13px var(--mono);padding:16px}
+#avrPins{display:grid;grid-template-columns:repeat(14,1fr);gap:6px;margin-top:14px}
+#avrPins span{text-align:center;opacity:.8;font-size:11px;word-spacing:40px}
+#avrPulse{min-height:18px}
+#avrD2{min-width:90px}
+@media(max-width:390px){#avrPins{gap:3px}#avrPins span{font-size:10px}}
+#avrPins span:before{content:"";display:block;border-radius:50%;width:14px;height:14px;margin:4px auto;border:1px solid #72998c}
+#avrPins [data-level=HIGH],#avrPins [data-level=LOW]{opacity:1;color:white}
+#avrPins [data-level=HIGH]:before{background:#ffce66;box-shadow:0 0 12px #ffc35490}
+#avrPins [data-level=LOW]:before{background:#53796b}
+#avrPulse{white-space:pre-wrap;color:var(--gold);margin-top:10px}
+#avr label{display:flex;align-items:center;gap:6px;flex:1;font-weight:600}
+#avr input[type=range]{flex:1;width:110px}
+#avr output{font:13px var(--mono);min-width:4ch}
+#avrScope+.row{margin:12px 0}
+#avrD2[aria-pressed=true]{background:#f2c073;color:#12382c}
+.avrLogs{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-weight:600}
+.avrLogs>div{min-width:0}
+#avr pre{padding:10px;background:#e7e6d9;border-radius:6px;color:#15392e;font:13px/19px var(--mono);margin:5px 0}
+.avrLogs pre{height:116px;overflow:auto}
+#avr summary{display:flex;align-items:center;text-decoration:underline}
+@media(max-width:650px){
+#avr{padding:12px}
+#avrPins{grid-template-columns:repeat(7,1fr)}
+#avr .row{gap:4px}
+#avr button,#avr select{padding-inline:9px;font-size:13px}
+#avrTitle{font-size:19px}
+.avrLogs{grid-template-columns:1fr}
+#openAVR{padding:0 6px}
+}
+@media(max-width:470px){header .tag{display:none}header .brand{font-size:16px}}
+@media(max-width:365px){header .brand svg{display:none}}
